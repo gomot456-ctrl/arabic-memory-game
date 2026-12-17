@@ -3,1384 +3,2074 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-  <title>תרגול אוצר מילים בערבית – עד עמוד 44</title>
-
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-
-  <!-- Google Fonts: Heebo for Hebrew, Noto Sans Arabic & Amiri for crisp vocalized Arabic -->
+  <title>תרגול ערבית – משחק זיכרון ויידוע (أَل הידיעה)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Heebo:wght@400;500;600;700;800&family=Noto+Sans+Arabic:wght@500;600;700&display=swap"
-    rel="stylesheet"
-  />
-
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Heebo:wght@400;500;600;700;800&family=Noto+Naskh+Arabic:wght@500;600;700&display=swap" rel="stylesheet" />
   <style>
+    :root {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --surface-soft: #f0f4f8;
+      --text: #162235;
+      --text-muted: #52627a;
+      --border: #d9e2ec;
+      --primary: #0f766e;
+      --primary-dark: #0d5c56;
+      --primary-light: #e6f5f3;
+      --indigo: #4338ca;
+      --indigo-dark: #312e81;
+      --indigo-light: #eef2ff;
+      --amber: #b45309;
+      --amber-light: #fef3c7;
+      --success: #15803d;
+      --success-bg: #dcfce7;
+      --danger: #b91c1c;
+      --danger-bg: #fee2e2;
+      --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+      --radius: 16px;
+      --radius-sm: 11px;
+    }
+
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
     }
 
-    html,
     body {
       margin: 0;
-      padding: 0;
-      font-family: 'Heebo', sans-serif;
-      background-color: #f8fafc;
-      color: #1e293b;
-      overflow-x: hidden;
-      touch-action: manipulation;
+      font-family: 'Heebo', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
     }
 
-    button,
-    select,
-    input {
-      touch-action: manipulation;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    .font-hebrew {
-      font-family: 'Heebo', sans-serif;
-    }
-
-    .font-arabic {
-      font-family: 'Noto Sans Arabic', 'Amiri', serif;
-      line-height: 1.85;
-      padding-top: 0.15em;
-      padding-bottom: 0.15em;
+    .arabic {
+      font-family: 'Noto Naskh Arabic', 'Amiri', serif;
       direction: rtl;
       unicode-bidi: isolate;
+      line-height: 2;
+      font-weight: 600;
     }
 
-    /* 2D Card States (100% reliable hit-testing on iOS Safari, iPadOS, Android & Desktop) */
-    .game-card {
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 16px 14px 48px;
+    }
+
+    /* Header */
+    .app-header {
+      text-align: center;
+      padding: 12px 10px 18px;
+    }
+
+    .app-header h1 {
+      margin: 0 0 6px;
+      font-size: clamp(1.45rem, 4vw, 2.05rem);
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .app-header p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: clamp(0.92rem, 2.2vw, 1.02rem);
+    }
+
+    /* Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      background: var(--surface);
+      padding: 6px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 18px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: clamp(0.84rem, 2.2vw, 0.98rem);
+      font-weight: 700;
+      padding: 11px 8px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease;
+      line-height: 1.3;
+    }
+
+    .tab-btn:hover {
+      background: var(--surface-soft);
+      color: var(--text);
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .tab-btn.active[data-tab="al"] {
+      background: var(--indigo);
+    }
+
+    .panel {
+      display: none;
+    }
+
+    .panel.active {
+      display: block;
+    }
+
+    /* Card Box / Controls */
+    .controls-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 16px;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .control-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .control-label {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    select, input[type="search"] {
+      font-family: inherit;
+      font-size: 0.93rem;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      outline: none;
+      max-width: 100%;
+    }
+
+    select:focus, input[type="search"]:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14);
+    }
+
+    .pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pill-btn {
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .pill-btn:hover {
+      background: var(--surface-soft);
+    }
+
+    .pill-btn.active {
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      border-color: var(--primary);
+    }
+
+    .pill-btn.indigo.active {
+      background: var(--indigo-light);
+      color: var(--indigo-dark);
+      border-color: var(--indigo);
+    }
+
+    .btn {
+      font-family: inherit;
+      font-size: 0.93rem;
+      font-weight: 700;
+      padding: 9px 15px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.08s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      user-select: none;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-dark);
+    }
+
+    .btn-indigo {
+      background: var(--indigo);
+      color: #fff;
+    }
+
+    .btn-indigo:hover {
+      background: var(--indigo-dark);
+    }
+
+    .btn-outline {
+      background: #fff;
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-outline:hover {
+      background: var(--surface-soft);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    /* Stats Bar */
+    .stats-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .stat-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .stat-chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.87rem;
+    }
+
+    /* Memory Board - Pure 2D Reliable Touch/Click */
+    .memory-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 680px) {
+      .memory-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .tabs {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (min-width: 900px) {
+      .memory-grid.cols-6 {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+      .memory-grid.cols-8 {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+      .memory-grid.cols-10 {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
+      .memory-grid.cols-12 {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+      }
+    }
+
+    .mem-card {
       position: relative;
-      width: 100%;
-      height: 108px;
-      border-radius: 1rem;
+      min-height: 98px;
+      border-radius: 14px;
+      border: 2px solid #cbd5e1;
+      background: linear-gradient(145deg, #0f766e, #115e59);
+      color: #fff;
+      cursor: pointer;
+      padding: 10px 8px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 0.5rem;
       text-align: center;
+      box-shadow: var(--shadow-sm);
       user-select: none;
-      -webkit-user-select: none;
-      cursor: pointer;
-      transition: transform 0.16s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      font-family: inherit;
+      transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
     }
 
-    @media (min-width: 480px) {
-      .game-card {
-        height: 122px;
-      }
+    .mem-card:hover:not(.flipped):not(.matched) {
+      transform: translateY(-2px);
+      border-color: #0d9488;
     }
 
-    @media (min-width: 768px) {
-      .game-card {
-        height: 138px;
-      }
+    .mem-card:active:not(.matched) {
+      transform: scale(0.97);
     }
 
-    @media (min-width: 1024px) {
-      .game-card {
-        height: 146px;
-      }
+    .mem-card .card-back-mark {
+      font-size: 1.55rem;
+      opacity: 0.9;
+      font-weight: 700;
+      letter-spacing: 0.02em;
     }
 
-    .game-card:active:not(:disabled) {
-      transform: scale(0.96);
+    .mem-card .card-back-sub {
+      font-size: 0.72rem;
+      opacity: 0.8;
+      margin-top: 2px;
     }
 
-    /* State: Face Down */
-    .card-back {
-      background: linear-gradient(145deg, #0f766e, #115e59);
-      border: 2px solid #0d9488;
-      color: #ffffff;
-      box-shadow: 0 4px 10px rgba(15, 118, 110, 0.16);
-      background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1.5px, transparent 1.5px),
-        linear-gradient(145deg, #0f766e, #115e59);
-      background-size: 14px 14px, 100% 100%;
+    .mem-card .card-front {
+      display: none;
+      width: 100%;
     }
 
-    .card-back:hover {
-      border-color: #2dd4bf;
-      box-shadow: 0 6px 16px rgba(15, 118, 110, 0.25);
+    .mem-card.flipped,
+    .mem-card.matched,
+    .mem-card.peeking {
+      background: #ffffff;
+      color: var(--text);
+      border-color: var(--primary);
     }
 
-    /* State: Open / Revealed */
-    .card-open {
-      background-color: #ffffff;
-      border: 2px solid #0d9488;
-      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
-      animation: cardPopIn 0.2s ease-out;
+    .mem-card.flipped .card-back,
+    .mem-card.matched .card-back,
+    .mem-card.peeking .card-back {
+      display: none;
     }
 
-    .card-open.lang-ar {
-      background: linear-gradient(180deg, #ffffff 0%, #f0fdfa 100%);
-      border-color: #14b8a6;
+    .mem-card.flipped .card-front,
+    .mem-card.matched .card-front,
+    .mem-card.peeking .card-front {
+      display: block;
     }
 
-    .card-open.lang-he {
-      background: linear-gradient(180deg, #ffffff 0%, #fffbeb 100%);
-      border-color: #f59e0b;
+    .mem-card.lang-ar .card-front {
+      font-family: 'Noto Naskh Arabic', 'Amiri', serif;
+      font-size: clamp(1.32rem, 3.6vw, 1.72rem);
+      line-height: 1.85;
+      font-weight: 700;
+      color: #0f172a;
     }
 
-    /* State: Matched */
-    .card-matched {
-      background: linear-gradient(180deg, #ecfdf5 0%, #d1fae5 100%);
-      border: 2px solid #10b981;
-      box-shadow: 0 2px 8px rgba(16, 185, 129, 0.15);
+    .mem-card.lang-he .card-front {
+      font-size: clamp(0.88rem, 2.5vw, 1.05rem);
+      line-height: 1.35;
+      font-weight: 700;
+      color: #1e3a5f;
+      word-break: break-word;
+    }
+
+    .mem-card .lang-tag {
+      display: block;
+      font-family: 'Heebo', sans-serif;
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+      line-height: 1.2;
+    }
+
+    .mem-card.matched {
+      background: var(--success-bg);
+      border-color: var(--success);
       cursor: default;
-      animation: matchCelebrate 0.35s ease-out;
     }
 
-    /* State: Mismatch / Wrong */
-    .card-wrong {
-      background: linear-gradient(180deg, #fff1f2 0%, #ffe4e6 100%);
-      border: 2px solid #f43f5e;
-      box-shadow: 0 4px 12px rgba(244, 63, 94, 0.15);
-      animation: gentleShake 0.32s ease-in-out;
+    .mem-card.wrong {
+      background: var(--danger-bg);
+      border-color: var(--danger);
     }
 
-    @keyframes cardPopIn {
-      0% {
-        transform: scale(0.94);
-        opacity: 0.7;
-      }
-      100% {
-        transform: scale(1);
-        opacity: 1;
+    /* Win / Summary Banner */
+    .banner {
+      display: none;
+      margin-top: 16px;
+      background: var(--success-bg);
+      border: 1px solid #86efac;
+      border-radius: var(--radius);
+      padding: 18px;
+      text-align: center;
+      color: #14532d;
+    }
+
+    .banner.show {
+      display: block;
+    }
+
+    .banner h3 {
+      margin: 0 0 6px;
+      font-size: 1.22rem;
+    }
+
+    .banner p {
+      margin: 0 0 12px;
+      font-size: 0.96rem;
+    }
+
+    /* Quiz & Al Taarif Shared */
+    .game-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 16px;
+      box-shadow: var(--shadow-md);
+      text-align: center;
+    }
+
+    .progress-track {
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--primary);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .progress-fill.indigo {
+      background: var(--indigo);
+    }
+
+    .prompt-meta {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      color: var(--text-muted);
+    }
+
+    .badge.indigo {
+      background: var(--indigo-light);
+      color: var(--indigo-dark);
+    }
+
+    .badge.amber {
+      background: var(--amber-light);
+      color: var(--amber);
+    }
+
+    .prompt-word {
+      font-family: 'Noto Naskh Arabic', 'Amiri', serif;
+      font-size: clamp(1.95rem, 6vw, 2.85rem);
+      line-height: 2.05;
+      font-weight: 700;
+      color: #0f172a;
+      margin: 6px 0 8px;
+      padding: 12px 14px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      direction: rtl;
+    }
+
+    .al-target {
+      display: inline-block;
+      padding: 0 8px;
+      margin: 0 2px;
+      border-radius: 10px;
+      background: var(--amber-light);
+      color: #78350f;
+      border-bottom: 3px solid #d97706;
+    }
+
+    .prompt-sub {
+      color: var(--text-muted);
+      font-size: 0.98rem;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+
+    .options-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    .options-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 560px) {
+      .options-grid-2 {
+        grid-template-columns: 1fr;
       }
     }
 
-    @keyframes matchCelebrate {
-      0% {
-        transform: scale(1);
-      }
-      50% {
-        transform: scale(1.04);
-      }
-      100% {
-        transform: scale(1);
+    .opt-btn {
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 600;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.14s ease, background 0.14s ease;
+      text-align: center;
+      width: 100%;
+    }
+
+    .opt-btn:hover:not(:disabled) {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    .opt-btn.al-opt {
+      font-family: 'Noto Naskh Arabic', 'Amiri', serif;
+      font-size: clamp(1.38rem, 4.1vw, 1.82rem);
+      line-height: 2.15;
+      font-weight: 600;
+      padding: 12px 14px;
+      direction: rtl;
+    }
+
+    .opt-btn.al-opt:hover:not(:disabled) {
+      border-color: var(--indigo);
+      background: var(--indigo-light);
+    }
+
+    .opt-hl {
+      display: inline-block;
+      padding: 0 5px;
+      border-radius: 6px;
+      background: rgba(67, 56, 202, 0.08);
+    }
+
+    .opt-btn.correct {
+      background: var(--success-bg) !important;
+      border-color: var(--success) !important;
+      color: #14532d !important;
+    }
+
+    .opt-btn.correct .opt-hl {
+      background: rgba(21, 128, 61, 0.14);
+    }
+
+    .opt-btn.wrong {
+      background: var(--danger-bg) !important;
+      border-color: var(--danger) !important;
+      color: #7f1d1d !important;
+    }
+
+    .opt-btn.wrong .opt-hl {
+      background: rgba(185, 28, 28, 0.12);
+    }
+
+    .opt-btn:disabled {
+      cursor: default;
+    }
+
+    .feedback-box {
+      display: none;
+      max-width: 680px;
+      margin: 14px auto 0;
+      padding: 13px 16px;
+      border-radius: 12px;
+      text-align: right;
+      font-size: 0.94rem;
+      line-height: 1.55;
+    }
+
+    .feedback-box.show {
+      display: block;
+    }
+
+    .feedback-box.ok {
+      background: var(--success-bg);
+      color: #14532d;
+      border: 1px solid #86efac;
+    }
+
+    .feedback-box.err {
+      background: var(--danger-bg);
+      color: #7f1d1d;
+      border: 1px solid #fca5a5;
+    }
+
+    .feedback-box ul {
+      margin: 6px 0 0;
+      padding-right: 18px;
+    }
+
+    .next-wrap {
+      margin-top: 14px;
+    }
+
+    /* Collapsible Rules Guide */
+    .rules-details {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .rules-details summary {
+      cursor: pointer;
+      padding: 13px 16px;
+      font-weight: 800;
+      color: var(--indigo-dark);
+      background: var(--indigo-light);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+    }
+
+    .rules-details summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .rules-body {
+      padding: 14px 16px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 680px) {
+      .rules-body {
+        grid-template-columns: 1fr;
       }
     }
 
-    @keyframes gentleShake {
-      0%, 100% {
-        transform: translateX(0);
+    .rule-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 0.92rem;
+    }
+
+    .rule-box h4 {
+      margin: 0 0 6px;
+      font-size: 0.98rem;
+      color: var(--text);
+    }
+
+    .rule-box .letters-line {
+      font-family: 'Noto Naskh Arabic', 'Amiri', serif;
+      font-size: 1.28rem;
+      line-height: 1.9;
+      color: var(--indigo-dark);
+      font-weight: 700;
+    }
+
+    .rule-note {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Glossary Table */
+    .glossary-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .glossary-item {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 10px;
+      align-items: center;
+      padding: 10px 14px;
+      border-bottom: 1px solid #edf2f7;
+    }
+
+    .glossary-item:last-child {
+      border-bottom: none;
+    }
+
+    .glossary-ar {
+      font-family: 'Noto Naskh Arabic', 'Amiri', serif;
+      font-size: 1.38rem;
+      line-height: 1.8;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .glossary-he {
+      font-size: 0.96rem;
+      font-weight: 600;
+      color: #1e3a5f;
+    }
+
+    .glossary-unit {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      background: var(--surface-soft);
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 600px) {
+      .glossary-item {
+        grid-template-columns: 1fr 1fr;
       }
-      25% {
-        transform: translateX(-4px);
+      .glossary-unit {
+        grid-column: 1 / -1;
+        justify-self: start;
       }
-      75% {
-        transform: translateX(4px);
-      }
+    }
+
+    .empty-msg {
+      text-align: center;
+      padding: 28px 14px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      margin-top: 28px;
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col bg-slate-50 text-slate-800">
-  <!-- Header -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
-    <div class="max-w-5xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div
-          class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-teal-700 text-white flex items-center justify-center shadow-xs shrink-0"
-          aria-hidden="true"
-        >
-          <span class="font-arabic text-xl sm:text-2xl font-bold leading-none">ع</span>
-        </div>
-        <div>
-          <h1 class="text-base sm:text-xl font-extrabold text-slate-900 leading-tight">
-            תרגול אוצר מילים בערבית
-          </h1>
-          <p class="text-xs sm:text-sm text-slate-500">
-            עד עמוד 44 • משחק זיכרון ותרגול מערבית לעברית
-          </p>
-        </div>
-      </div>
+<body>
+  <div class="container">
+    <header class="app-header">
+      <h1>תרגול ערבית – אוצר מילים ויידוע</h1>
+      <p>משחק זיכרון, ניקוד <span class="arabic">أَل</span> הידיעה, תרגול מהיר ורשימת מילים עד עמוד 44 — בסדר רנדומלי בכל כניסה</p>
+    </header>
 
-      <!-- Share Button -->
-      <button
-        id="shareLinkBtn"
-        type="button"
-        class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-teal-50 hover:bg-teal-100 active:bg-teal-200 text-teal-800 font-bold text-xs sm:text-sm border border-teal-200 transition cursor-pointer"
-      >
-        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="18" cy="5" r="3"></circle>
-          <circle cx="6" cy="12" r="3"></circle>
-          <circle cx="18" cy="19" r="3"></circle>
-          <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
-          <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
-        </svg>
-        <span>שתף קישור למשחק</span>
-      </button>
-    </div>
-
-    <!-- Top Navigation Tabs -->
-    <nav class="max-w-5xl mx-auto px-3 sm:px-6 pb-2.5" aria-label="מצבי תרגול">
-      <div class="grid grid-cols-3 sm:inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200 w-full sm:w-auto gap-1">
-        <button
-          id="tabBtnMemory"
-          type="button"
-          class="px-3 sm:px-4 py-2.5 rounded-lg text-xs sm:text-sm font-extrabold transition bg-white text-teal-800 shadow-xs cursor-pointer"
-        >
-          משחק זיכרון
-        </button>
-        <button
-          id="tabBtnQuiz"
-          type="button"
-          class="px-3 sm:px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900 cursor-pointer"
-        >
-          תרגול מהיר (ערבית ← עברית)
-        </button>
-        <button
-          id="tabBtnList"
-          type="button"
-          class="px-3 sm:px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900 cursor-pointer"
-        >
-          רשימת המילים
-        </button>
-      </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="memory" type="button">🃏 משחק זיכרון</button>
+      <button class="tab-btn" data-tab="al" type="button">أَل הידיעה (יידוע)</button>
+      <button class="tab-btn" data-tab="quiz" type="button">⚡ תרגול מהיר</button>
+      <button class="tab-btn" data-tab="glossary" type="button">📖 רשימת מילים</button>
     </nav>
-  </header>
 
-  <!-- Toast Banner -->
-  <div
-    id="toastBanner"
-    role="status"
-    aria-live="polite"
-    class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200 bg-slate-900 text-white text-sm font-semibold px-4 py-3 rounded-xl shadow-lg text-center max-w-[90vw]"
-  >
-    הקישור הועתק! אפשר לשלוח לחברים בוואטסאפ או במייל.
+    <!-- ===================== TAB 1: MEMORY GAME ===================== -->
+    <section id="panel-memory" class="panel active">
+      <div class="controls-card">
+        <div class="controls-row">
+          <div class="control-group">
+            <label class="control-label" for="mem-unit">יחידה:</label>
+            <select id="mem-unit"></select>
+          </div>
+
+          <div class="control-group">
+            <span class="control-label">זוגות:</span>
+            <div class="pill-group" id="mem-pairs-group">
+              <button type="button" class="pill-btn" data-pairs="6">6</button>
+              <button type="button" class="pill-btn active" data-pairs="8">8</button>
+              <button type="button" class="pill-btn" data-pairs="10">10</button>
+              <button type="button" class="pill-btn" data-pairs="12">12</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <button type="button" class="btn btn-outline" id="mem-peek-btn">👁 הצצה קצרה (2 שנ׳)</button>
+            <button type="button" class="btn btn-primary" id="mem-restart-btn">🔀 סיבוב חדש (ערבוב)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats-bar">
+        <div class="stat-chips">
+          <span class="stat-chip">זוגות שנמצאו: <span id="mem-matched">0</span> / <span id="mem-total">8</span></span>
+          <span class="stat-chip">מהלכים: <span id="mem-moves">0</span></span>
+        </div>
+        <span>התאימו כל מילה בערבית לתרגום שלה בעברית</span>
+      </div>
+
+      <div id="memory-grid" class="memory-grid cols-8"></div>
+
+      <div id="mem-win-banner" class="banner">
+        <h3>כל הכבוד! סיימתם את הסיבוב 🎉</h3>
+        <p id="mem-win-text"></p>
+        <button type="button" class="btn btn-primary" id="mem-win-restart">סיבוב חדש עם מילים מעורבבות</button>
+      </div>
+    </section>
+
+    <!-- ===================== TAB 2: AL TAARIF ===================== -->
+    <section id="panel-al" class="panel">
+      <details class="rules-details">
+        <summary>
+          <span>📘 כללי <span class="arabic">أَل</span> הידיעה (לחצו לפתיחה / סגירה)</span>
+          <span aria-hidden="true">▾</span>
+        </summary>
+        <div class="rules-body">
+          <div class="rule-box">
+            <h4>מיקום במשפט: <span class="arabic">أَ</span> מול <span class="arabic">ٱ</span></h4>
+            <div>• <strong>תחילת משפט / מילה בודדת:</strong> האליף נשמעת ומנוקדת בפתח והמזה: <span class="arabic">أَ</span></div>
+            <div>• <strong>אמצע משפט (אחרי מילה אחרת):</strong> האליף לא נשמעת ומסומנת בווסלה: <span class="arabic">ٱ</span></div>
+          </div>
+          <div class="rule-box">
+            <h4>ירחית (<span class="arabic">لْ</span> נשמעת) מול שמשית (<span class="arabic">ل</span> שותקת)</h4>
+            <div>🌙 <strong>ירחיות (סוכון <span class="arabic">لْ</span>):</strong> <span class="letters-line">أ ب ك م و ه ي</span></div>
+            <div class="rule-note">נוספות בחוברת עד עמ׳ 44: <span class="arabic">ج ح خ ع غ ف ق</span></div>
+            <div>☀️ <strong>שמשיות (ללא סוכון + שדה <span class="arabic">ّ</span>):</strong> <span class="letters-line">ت ث د ذ ر ز ل ن</span></div>
+            <div class="rule-note">נוספות בחוברת עד עמ׳ 44: <span class="arabic">س ش ص ض ط ظ</span></div>
+          </div>
+        </div>
+      </details>
+
+      <div class="controls-card">
+        <div class="controls-row">
+          <div class="control-group">
+            <span class="control-label">מאגר:</span>
+            <div class="pill-group" id="al-source-group">
+              <button type="button" class="pill-btn indigo active" data-source="all">הכל (68)</button>
+              <button type="button" class="pill-btn indigo" data-source="deck">מהמצגת (31)</button>
+              <button type="button" class="pill-btn indigo" data-source="booklet">מהחוברת (37)</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <span class="control-label">סוג:</span>
+            <select id="al-type-select">
+              <option value="all">הכל</option>
+              <option value="start">תחילת משפט / מילה</option>
+              <option value="mid">אמצע משפט</option>
+              <option value="double">2 מילות יידוע</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <span class="control-label">שאלות:</span>
+            <select id="al-count-select">
+              <option value="10" selected>10</option>
+              <option value="15">15</option>
+              <option value="20">20</option>
+              <option value="all">הכל</option>
+            </select>
+          </div>
+
+          <button type="button" class="btn btn-indigo" id="al-restart-btn">🔀 סבב חדש</button>
+        </div>
+      </div>
+
+      <div class="stats-bar">
+        <div class="stat-chips">
+          <span class="stat-chip">שאלה: <span id="al-idx">1</span> / <span id="al-total">10</span></span>
+          <span class="stat-chip">תשובות נכונות: <span id="al-score">0</span></span>
+        </div>
+        <label style="cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+          <input type="checkbox" id="al-show-trans" checked />
+          הצג תרגום בעברית
+        </label>
+      </div>
+
+      <div class="game-card" id="al-card">
+        <div class="progress-track"><div class="progress-fill indigo" id="al-progress"></div></div>
+        <div class="prompt-meta">
+          <span class="badge indigo" id="al-badge-source"></span>
+          <span class="badge amber" id="al-badge-type"></span>
+        </div>
+        <div class="prompt-word" id="al-prompt"></div>
+        <div class="prompt-sub" id="al-translation"></div>
+        <div class="options-list" id="al-options"></div>
+        <div class="feedback-box" id="al-feedback"></div>
+        <div class="next-wrap">
+          <button type="button" class="btn btn-indigo" id="al-next-btn" style="display:none;">לשאלה הבאה ←</button>
+        </div>
+      </div>
+
+      <div id="al-done-banner" class="banner">
+        <h3>סיימתם את סבב היידוע! 🌟</h3>
+        <p id="al-done-text"></p>
+        <button type="button" class="btn btn-indigo" id="al-done-restart">סבב חדש (ערבוב)</button>
+      </div>
+    </section>
+
+    <!-- ===================== TAB 3: QUICK QUIZ ===================== -->
+    <section id="panel-quiz" class="panel">
+      <div class="controls-card">
+        <div class="controls-row">
+          <div class="control-group">
+            <label class="control-label" for="quiz-unit">יחידה:</label>
+            <select id="quiz-unit"></select>
+          </div>
+
+          <div class="control-group">
+            <label class="control-label" for="quiz-count">שאלות:</label>
+            <select id="quiz-count">
+              <option value="10" selected>10</option>
+              <option value="15">15</option>
+              <option value="20">20</option>
+              <option value="all">כל היחידה</option>
+            </select>
+          </div>
+
+          <button type="button" class="btn btn-primary" id="quiz-restart-btn">🔀 סבב חדש</button>
+        </div>
+      </div>
+
+      <div class="stats-bar">
+        <div class="stat-chips">
+          <span class="stat-chip">שאלה: <span id="quiz-idx">1</span> / <span id="quiz-total">10</span></span>
+          <span class="stat-chip">נכונות: <span id="quiz-score">0</span></span>
+        </div>
+        <span>בחרו את התרגום הנכון מערבית לעברית</span>
+      </div>
+
+      <div class="game-card" id="quiz-card">
+        <div class="progress-track"><div class="progress-fill" id="quiz-progress"></div></div>
+        <div class="prompt-meta"><span class="badge" id="quiz-badge-unit"></span></div>
+        <div class="prompt-word" id="quiz-prompt"></div>
+        <div class="options-grid-2" id="quiz-options"></div>
+        <div class="feedback-box" id="quiz-feedback"></div>
+        <div class="next-wrap">
+          <button type="button" class="btn btn-primary" id="quiz-next-btn" style="display:none;">לשאלה הבאה ←</button>
+        </div>
+      </div>
+
+      <div id="quiz-done-banner" class="banner">
+        <h3>סיימתם את התרגול המהיר! 🎯</h3>
+        <p id="quiz-done-text"></p>
+        <button type="button" class="btn btn-primary" id="quiz-done-restart">סבב חדש (ערבוב)</button>
+      </div>
+    </section>
+
+    <!-- ===================== TAB 4: GLOSSARY ===================== -->
+    <section id="panel-glossary" class="panel">
+      <div class="controls-card">
+        <div class="controls-row">
+          <div class="control-group" style="flex:1; min-width:200px;">
+            <input type="search" id="glossary-search" placeholder="חיפוש בערבית (גם בלי ניקוד) או בעברית..." style="width:100%;" />
+          </div>
+          <div class="control-group">
+            <select id="glossary-unit"></select>
+          </div>
+          <span class="stat-chip" id="glossary-count">0 מילים</span>
+        </div>
+      </div>
+
+      <div class="glossary-wrap" id="glossary-list"></div>
+    </section>
+
+    <footer>
+      פתוח לשימוש חופשי ולשיתוף · המילים והשאלות מתערבבות אקראית בכל כניסה ובכל סבב חדש
+    </footer>
   </div>
 
-  <!-- Main Workspace -->
-  <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6">
-    <!-- Controls Panel -->
-    <section class="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 mb-5 shadow-xs">
-      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-3.5">
-        <!-- Unit Filter Dropdown -->
-        <div class="flex-1 min-w-0">
-          <label for="unitFilterSelect" class="block text-xs font-bold text-slate-600 mb-1.5">
-            בחירת יחידת לימוד:
-          </label>
-          <select
-            id="unitFilterSelect"
-            class="w-full rounded-xl border border-slate-300 bg-slate-50 hover:bg-white focus:bg-white focus:border-teal-600 focus:ring-2 focus:ring-teal-500/20 px-3 py-2.5 text-sm font-semibold text-slate-800 outline-none transition cursor-pointer"
-          ></select>
-        </div>
-
-        <!-- Memory Game Pair Count Buttons -->
-        <div id="pairButtonsGroup" class="shrink-0">
-          <span class="block text-xs font-bold text-slate-600 mb-1.5">כמות זוגות בלוח:</span>
-          <div class="grid grid-cols-4 gap-1.5">
-            <button
-              type="button"
-              data-pairs="6"
-              class="pair-count-btn px-2.5 sm:px-3 py-2.5 rounded-xl border text-xs sm:text-sm font-bold transition cursor-pointer bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
-            >
-              6 זוגות
-            </button>
-            <button
-              type="button"
-              data-pairs="8"
-              class="pair-count-btn px-2.5 sm:px-3 py-2.5 rounded-xl border text-xs sm:text-sm font-extrabold transition cursor-pointer bg-teal-700 border-teal-700 text-white shadow-xs"
-            >
-              8 זוגות
-            </button>
-            <button
-              type="button"
-              data-pairs="10"
-              class="pair-count-btn px-2.5 sm:px-3 py-2.5 rounded-xl border text-xs sm:text-sm font-bold transition cursor-pointer bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
-            >
-              10 זוגות
-            </button>
-            <button
-              type="button"
-              data-pairs="12"
-              class="pair-count-btn px-2.5 sm:px-3 py-2.5 rounded-xl border text-xs sm:text-sm font-bold transition cursor-pointer bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
-            >
-              12 זוגות
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Memory Action Buttons & Live Counters -->
-      <div
-        id="memoryControlsFooter"
-        class="mt-3.5 pt-3.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2.5"
-      >
-        <div class="flex flex-wrap items-center gap-2">
-          <button
-            id="shuffleRoundBtn"
-            type="button"
-            class="px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 active:bg-teal-900 text-white font-bold text-xs sm:text-sm shadow-xs transition cursor-pointer"
-          >
-            סיבוב חדש (ערבוב) 🔀
-          </button>
-          <button
-            id="peekBoardBtn"
-            type="button"
-            class="px-3.5 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 active:bg-amber-200 text-amber-900 border border-amber-200 font-bold text-xs sm:text-sm transition cursor-pointer"
-          >
-            הצצה קצרה (2 שנ׳) 👁️
-          </button>
-        </div>
-
-        <div class="flex items-center gap-4 text-xs sm:text-sm font-bold text-slate-700">
-          <span>
-            זוגות שנמצאו: <strong id="pairsFoundText" class="text-teal-700 font-extrabold">0 / 8</strong>
-          </span>
-          <span class="text-slate-300">|</span>
-          <span>
-            מהלכים: <strong id="movesCountText" class="text-slate-900 font-extrabold">0</strong>
-          </span>
-        </div>
-      </div>
-    </section>
-
-    <!-- VIEW 1: MEMORY GAME -->
-    <section id="viewMemory">
-      <!-- Completion Banner (Appears when all pairs are matched) -->
-      <div
-        id="roundCompleteCard"
-        class="hidden mb-5 rounded-3xl bg-gradient-to-l from-emerald-600 to-teal-700 text-white p-5 sm:p-6 shadow-md"
-      >
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h2 class="text-xl sm:text-2xl font-extrabold">כל הכבוד! השלמתם את כל הזוגות 🎉</h2>
-            <p id="roundCompleteSummary" class="text-emerald-50 text-xs sm:text-sm mt-1">
-              סיימתם את הלוח בהצלחה. מוכנים לסיבוב נוסף עם מילים אקראיות חדשות?
-            </p>
-          </div>
-          <button
-            id="playAgainBtn"
-            type="button"
-            class="px-5 py-3 rounded-2xl bg-white hover:bg-emerald-50 active:bg-emerald-100 text-teal-900 font-extrabold text-sm sm:text-base shadow-sm transition shrink-0 cursor-pointer"
-          >
-            שחק שוב (מילים חדשות) 🔀
-          </button>
-        </div>
-      </div>
-
-      <!-- Memory Cards Grid: 3 columns on mobile phones, 4 columns on iPad/tablets and desktop -->
-      <div
-        id="memoryGrid"
-        class="grid grid-cols-3 md:grid-cols-4 gap-2.5 sm:gap-3.5 md:gap-4"
-        aria-label="לוח קלפי זיכרון"
-      ></div>
-    </section>
-
-    <!-- VIEW 2: QUICK PRACTICE QUIZ (ARABIC -> HEBREW) -->
-    <section id="viewQuiz" class="hidden">
-      <div class="max-w-xl mx-auto bg-white rounded-3xl border border-slate-200 p-5 sm:p-7 shadow-xs">
-        <div class="flex items-center justify-between gap-2 text-xs sm:text-sm text-slate-500 mb-4">
-          <span
-            id="quizUnitLabel"
-            class="bg-teal-50 text-teal-800 font-bold px-3 py-1 rounded-full border border-teal-100 truncate"
-          >
-            כל היחידות (מעורבב)
-          </span>
-          <span id="quizCounterLabel" class="font-bold shrink-0">מילה 1 מתוך 181</span>
-        </div>
-
-        <div class="rounded-2xl bg-gradient-to-b from-teal-50/70 to-white border-2 border-teal-100 py-7 px-4 text-center mb-5">
-          <span class="inline-block text-xs font-bold text-teal-700 bg-teal-100/80 px-2.5 py-0.5 rounded-full mb-2">
-            عربي • מה התרגום לעברית?
-          </span>
-          <div id="quizPromptArabic" class="font-arabic text-4xl sm:text-5xl font-bold text-slate-900">
-            كِتَاب
-          </div>
-        </div>
-
-        <div id="quizChoicesGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3"></div>
-
-        <div class="mt-5 pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p id="quizFeedbackLabel" class="text-sm font-bold text-slate-600 text-center sm:text-right">
-            בחרו את התרגום המתאים בעברית
-          </p>
-          <div class="flex items-center gap-2 w-full sm:w-auto">
-            <button
-              id="quizReshuffleBtn"
-              type="button"
-              class="flex-1 sm:flex-initial px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm transition cursor-pointer"
-            >
-              ערבב מחדש 🔀
-            </button>
-            <button
-              id="quizNextWordBtn"
-              type="button"
-              class="flex-1 sm:flex-initial px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs sm:text-sm transition cursor-pointer"
-            >
-              המילה הבאה ←
-            </button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- VIEW 3: VOCABULARY TABLE -->
-    <section id="viewList" class="hidden">
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-xs">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-          <div>
-            <h2 class="text-lg font-extrabold text-slate-900">רשימת אוצר המילים</h2>
-            <p id="listSummaryText" class="text-xs sm:text-sm text-slate-500">מציג 181 מילים</p>
-          </div>
-          <div class="w-full sm:w-72">
-            <input
-              id="vocabSearchInput"
-              type="search"
-              placeholder="חיפוש בערבית או בעברית..."
-              class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-teal-600 px-3.5 py-2.5 text-sm outline-none transition"
-            />
-          </div>
-        </div>
-
-        <div class="overflow-x-auto rounded-xl border border-slate-200">
-          <table class="w-full text-right border-collapse">
-            <thead>
-              <tr class="bg-slate-100 text-slate-700 text-xs sm:text-sm border-b border-slate-200">
-                <th class="py-3 px-3 sm:px-4 font-extrabold">ערבית (عربي)</th>
-                <th class="py-3 px-3 sm:px-4 font-extrabold">תרגום לעברית</th>
-                <th class="py-3 px-3 sm:px-4 font-extrabold hidden md:table-cell">יחידת לימוד</th>
-              </tr>
-            </thead>
-            <tbody id="vocabTableBody" class="divide-y divide-slate-100 text-sm sm:text-base"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- Footer -->
-  <footer class="py-4 px-4 text-center text-xs text-slate-400 border-t border-slate-200/70 bg-white mt-8">
-    אוצר מילים בערבית (עד עמוד 44) • תואם למחשב, iPad וטלפון נייד
-  </footer>
-
   <script>
-    (function () {
-      "use strict";
+    // =========================================================================
+    // 1. VOCABULARY DATA (181 items across 8 units from the booklet)
+    // =========================================================================
+    const UNITS = [
+      { id: 'all', label: 'כל היחידות (מעורבב)' },
+      { id: 'letters', label: 'יחידת האותיות (עמ׳ 8–10, 29–34)' },
+      { id: 'pronouns', label: 'כינויי הגוף (עמ׳ 34)' },
+      { id: 'text1', label: 'טקסט 1: שר החוץ בדובאי (עמ׳ 35)' },
+      { id: 'new36', label: 'מילים חדשות (עמ׳ 36)' },
+      { id: 'text2', label: 'טקסט 2: מלך ירדן במצרים (עמ׳ 40)' },
+      { id: 'text3', label: 'טקסט 3: תרגול אוצר מילים (עמ׳ 42)' },
+      { id: 'days', label: 'ימות השבוע (עמ׳ 44)' },
+      { id: 'times', label: 'הזמנים (עמ׳ 44)' }
+    ];
 
-      /**
-       * Complete 181 Vocabulary Items across all 8 units (exact wording and vocalization)
-       */
-      const UNITS = [
-        "יחידת לימוד האותיות (עמ׳ 8–10, 29–34)",
-        "כינויי הגוף (עמ׳ 34)",
-        "טקסט 1: ביקור שר החוץ החדש בדובאי (עמ׳ 35)",
-        "מילים חדשות (עמ׳ 36)",
-        "טקסט 2: מלך ירדן בביקור רשמי במצרים (עמ׳ 40)",
-        "טקסט 3: תרגול אוצר מילים (עמ׳ 42)",
-        "ימות השבוע – أَيَّام ٱلْأُسْبُوع (עמ׳ 44)",
-        "הזמנים – ٱلْأَوْقَات (עמ׳ 44)"
-      ];
+    const UNIT_SHORT = {
+      letters: 'יחידת האותיות',
+      pronouns: 'כינויי הגוף',
+      text1: 'טקסט 1 (עמ׳ 35)',
+      new36: 'מילים חדשות (עמ׳ 36)',
+      text2: 'טקסט 2 (עמ׳ 40)',
+      text3: 'טקסט 3 (עמ׳ 42)',
+      days: 'ימות השבוע',
+      times: 'הזמנים'
+    };
 
-      const VOCABULARY = [
-        // Unit 1: יחידת לימוד האותיות (109 items)
-        { unit: UNITS[0], ar: "دَار", he: "בית / דירה" },
-        { unit: UNITS[0], ar: "دُور", he: "דירות" },
-        { unit: UNITS[0], ar: "دَاوُد", he: "דוד (שם פרטי)" },
-        { unit: UNITS[0], ar: "وِدَاد", he: "ודאד (שם פרטי)" },
-        { unit: UNITS[0], ar: "دُرُوز", he: "דרוזים" },
-        { unit: UNITS[0], ar: "دَوْر", he: "תפקיד / תור" },
-        { unit: UNITS[0], ar: "زَارَ", he: "ביקר" },
-        { unit: UNITS[0], ar: "بَاب", he: "דלת" },
-        { unit: UNITS[0], ar: "أَبْوَاب", he: "דלתות" },
-        { unit: UNITS[0], ar: "بَيْت", he: "בית" },
-        { unit: UNITS[0], ar: "بِنْت", he: "בת / ילדה" },
-        { unit: UNITS[0], ar: "بَنَات", he: "בנות" },
-        { unit: UNITS[0], ar: "هَرَبَ", he: "ברח" },
-        { unit: UNITS[0], ar: "بَدَوِيّ", he: "בדואי" },
-        { unit: UNITS[0], ar: "دُرْزِيّ", he: "דרוזי" },
-        { unit: UNITS[0], ar: "أُورُوبَّا", he: "אירופה" },
-        { unit: UNITS[0], ar: "بَرْد", he: "קור" },
-        { unit: UNITS[0], ar: "إِبْن", he: "בן" },
-        { unit: UNITS[0], ar: "زَيْت", he: "שמן" },
-        { unit: UNITS[0], ar: "زَيْد", he: "זייד (שם פרטי)" },
-        { unit: UNITS[0], ar: "رُوت", he: "רות (שם פרטי)" },
-        { unit: UNITS[0], ar: "نُور", he: "אור, וגם שם פרטי" },
-        { unit: UNITS[0], ar: "نُورِي", he: "נורי (שם פרטי)" },
-        { unit: UNITS[0], ar: "نَار", he: "אש" },
-        { unit: UNITS[0], ar: "ثِيَاب", he: "בגדים" },
-        { unit: UNITS[0], ar: "بَيَان", he: "הודעה / גילוי דעת" },
-        { unit: UNITS[0], ar: "هُوَ", he: "הוא" },
-        { unit: UNITS[0], ar: "هِيَ", he: "היא" },
-        { unit: UNITS[0], ar: "هٰذَا", he: "זה / הזה (לזכר)" },
-        { unit: UNITS[0], ar: "هٰذِهِ", he: "זאת / הזאת (לנקבה)" },
-        { unit: UNITS[0], ar: "نَهْر", he: "נהר" },
-        { unit: UNITS[0], ar: "يَهُودِيّ", he: "יהודי" },
-        { unit: UNITS[0], ar: "بِهِ", he: "בו / בתוכו" },
-        { unit: UNITS[0], ar: "بَدَأَ", he: "התחיל" },
-        { unit: UNITS[0], ar: "هَلْ", he: "האם (מילת שאלה)" },
-        { unit: UNITS[0], ar: "مِنْ", he: "מ- / מן" },
-        { unit: UNITS[0], ar: "مَا", he: "מה; לפני פועל בעבר – שלילה" },
-        { unit: UNITS[0], ar: "مَاذَا", he: "מה (צורת שאלה נוספת)" },
-        { unit: UNITS[0], ar: "هَامّ", he: "חשוב" },
-        { unit: UNITS[0], ar: "لَا", he: "לא" },
-        { unit: UNITS[0], ar: "كَلْب", he: "כלב" },
-        { unit: UNITS[0], ar: "مَلِك", he: "מלך" },
-        { unit: UNITS[0], ar: "مَلِكَة", he: "מלכה" },
-        { unit: UNITS[0], ar: "بَلَد", he: "עיר" },
-        { unit: UNITS[0], ar: "بِلَاد", he: "ארץ" },
-        { unit: UNITS[0], ar: "دَوْلَة", he: "מדינה" },
-        { unit: UNITS[0], ar: "مَدِينَة", he: "עיר" },
-        { unit: UNITS[0], ar: "كَلِمَة", he: "מילה" },
-        { unit: UNITS[0], ar: "وَزِير", he: "שר" },
-        { unit: UNITS[0], ar: "وُزَرَاء", he: "שרים" },
-        { unit: UNITS[0], ar: "وَزِيرَة", he: "שרה" },
-        { unit: UNITS[0], ar: "قَرَأْتُ", he: "קראתי" },
-        { unit: UNITS[0], ar: "كَانَ", he: "היה" },
-        { unit: UNITS[0], ar: "قَلْب", he: "לב" },
-        { unit: UNITS[0], ar: "مَكْتَب", he: "משרד" },
-        { unit: UNITS[0], ar: "بَنْك", he: "בנק" },
-        { unit: UNITS[0], ar: "مُدِير", he: "מנהל" },
-        { unit: UNITS[0], ar: "مُدِيرَة", he: "מנהלת" },
-        { unit: UNITS[0], ar: "فَهِمَ", he: "הבין" },
-        { unit: UNITS[0], ar: "كَلَام", he: "דיבור / דברים" },
-        { unit: UNITS[0], ar: "كِتَاب", he: "ספר" },
-        { unit: UNITS[0], ar: "فَوْقَ", he: "מעל" },
-        { unit: UNITS[0], ar: "دَفْتَر", he: "מחברת" },
-        { unit: UNITS[0], ar: "سَمِعَ", he: "שמע" },
-        { unit: UNITS[0], ar: "بَرْلَمَان", he: "פרלמנט" },
-        { unit: UNITS[0], ar: "غَرْب", he: "מערב" },
-        { unit: UNITS[0], ar: "شَرْق", he: "מזרח" },
-        { unit: UNITS[0], ar: "شِمَال", he: "צפון" },
-        { unit: UNITS[0], ar: "جَنُوب", he: "דרום" },
-        { unit: UNITS[0], ar: "سَافَرَ", he: "נסע" },
-        { unit: UNITS[0], ar: "لَعِبَ", he: "שיחק" },
-        { unit: UNITS[0], ar: "كُرَة", he: "כדור" },
-        { unit: UNITS[0], ar: "مَدْرَسَة", he: "בית ספר" },
-        { unit: UNITS[0], ar: "دَرَسَ", he: "למד" },
-        { unit: UNITS[0], ar: "لُغَة", he: "שפה" },
-        { unit: UNITS[0], ar: "عَرَبِيَّة", he: "ערבית" },
-        { unit: UNITS[0], ar: "تِلْمِيذ", he: "תלמיד" },
-        { unit: UNITS[0], ar: "قِسْم", he: "מחלקה / חוג" },
-        { unit: UNITS[0], ar: "عِبْرِيَّة", he: "עברית" },
-        { unit: UNITS[0], ar: "أُمّ", he: "אם / אמא" },
-        { unit: UNITS[0], ar: "مُغَنِّيَة", he: "זמרת" },
-        { unit: UNITS[0], ar: "مَشْهُورَة", he: "מפורסמת" },
-        { unit: UNITS[0], ar: "طَلَبَ", he: "ביקש" },
-        { unit: UNITS[0], ar: "مُعَلِّم", he: "מורה" },
-        { unit: UNITS[0], ar: "صَفّ", he: "כיתה" },
-        { unit: UNITS[0], ar: "مُسَاعَدَة", he: "עזרה" },
-        { unit: UNITS[0], ar: "كَاتِب", he: "סופר / כותב" },
-        { unit: UNITS[0], ar: "سُودَانِيّ", he: "סודאני" },
-        { unit: UNITS[0], ar: "مِصْرِيّ", he: "מצרי" },
-        { unit: UNITS[0], ar: "رِوَايَة", he: "רומן / נובלה" },
-        { unit: UNITS[0], ar: "عُصْفُور", he: "ציפור" },
-        { unit: UNITS[0], ar: "ظُهْر", he: "צוהריים" },
-        { unit: UNITS[0], ar: "رِسَالَة", he: "מכתב / איגרת" },
-        { unit: UNITS[0], ar: "طَوِيلَة", he: "ארוכה" },
-        { unit: UNITS[0], ar: "جَامِعَة", he: "אוניברסיטה" },
-        { unit: UNITS[0], ar: "ٱلشَّرْق ٱلْأَوْسَط", he: "המזרח התיכון" },
-        { unit: UNITS[0], ar: "فَرْق", he: "הבדל" },
-        { unit: UNITS[0], ar: "بَيْنَ", he: "בין" },
-        { unit: UNITS[0], ar: "حَال", he: "מצב" },
-        { unit: UNITS[0], ar: "خَال", he: "דוד (מצד אם)" },
-        { unit: UNITS[0], ar: "حَلّ", he: "פתרון" },
-        { unit: UNITS[0], ar: "خَلّ", he: "חומץ" },
-        { unit: UNITS[0], ar: "كَيْفَ", he: "איך" },
-        { unit: UNITS[0], ar: "جَلَسَ", he: "ישב" },
-        { unit: UNITS[0], ar: "سَاحَة", he: "חצר / רחבה" },
-        { unit: UNITS[0], ar: "جَدِيدَة", he: "חדשה" },
-        { unit: UNITS[0], ar: "رَأَيْتُ", he: "ראיתי" },
-        { unit: UNITS[0], ar: "كَتَبَ", he: "כתב" },
-        { unit: UNITS[0], ar: "رَأَيْنَا", he: "ראינו" },
+    const VOCAB = [
+      // Unit 1: יחידת האותיות (109)
+      ['letters', 'دَار', 'בית / דירה'],
+      ['letters', 'دُور', 'דירות'],
+      ['letters', 'دَاوُد', 'דוד (שם פרטי)'],
+      ['letters', 'وِدَاد', 'ודאד (שם פרטי)'],
+      ['letters', 'دُرُوز', 'דרוזים'],
+      ['letters', 'دَوْر', 'תפקיד / תור'],
+      ['letters', 'زَارَ', 'ביקר'],
+      ['letters', 'بَاب', 'דלת'],
+      ['letters', 'أَبْوَاب', 'דלתות'],
+      ['letters', 'بَيْت', 'בית'],
+      ['letters', 'بِنْت', 'בת / ילדה'],
+      ['letters', 'بَنَات', 'בנות'],
+      ['letters', 'هَرَبَ', 'ברח'],
+      ['letters', 'بَدَوِيّ', 'בדואי'],
+      ['letters', 'دُرْزِيّ', 'דרוזי'],
+      ['letters', 'أُورُوبَّا', 'אירופה'],
+      ['letters', 'بَرْد', 'קור'],
+      ['letters', 'إِبْن', 'בן'],
+      ['letters', 'زَيْت', 'שמן'],
+      ['letters', 'زَيْد', 'זייד (שם פרטי)'],
+      ['letters', 'رُوت', 'רות (שם פרטי)'],
+      ['letters', 'نُور', 'אור, וגם שם פרטי'],
+      ['letters', 'نُورِي', 'נורי (שם פרטי)'],
+      ['letters', 'نَار', 'אש'],
+      ['letters', 'ثِيَاب', 'בגדים'],
+      ['letters', 'بَيَان', 'הודעה / גילוי דעת'],
+      ['letters', 'هُوَ', 'הוא'],
+      ['letters', 'هِيَ', 'היא'],
+      ['letters', 'هٰذَا', 'זה / הזה (לזכר)'],
+      ['letters', 'هٰذِهِ', 'זאת / הזאת (לנקבה)'],
+      ['letters', 'نَهْر', 'נהר'],
+      ['letters', 'يَهُودِيّ', 'יהודי'],
+      ['letters', 'بِهِ', 'בו / בתוכו'],
+      ['letters', 'بَدَأَ', 'התחיל'],
+      ['letters', 'هَلْ', 'האם (מילת שאלה)'],
+      ['letters', 'مِنْ', 'מ- / מן'],
+      ['letters', 'مَا', 'מה; לפני פועל בעבר – שלילה'],
+      ['letters', 'مَاذَا', 'מה (צורת שאלה נוספת)'],
+      ['letters', 'هَامّ', 'חשוב'],
+      ['letters', 'لَا', 'לא'],
+      ['letters', 'كَلْب', 'כלב'],
+      ['letters', 'مَلِك', 'מלך'],
+      ['letters', 'مَلِكَة', 'מלכה'],
+      ['letters', 'بَلَد', 'עיר'],
+      ['letters', 'بِلَاد', 'ארץ'],
+      ['letters', 'دَوْلَة', 'מדינה'],
+      ['letters', 'مَدِينَة', 'עיר'],
+      ['letters', 'كَلِمَة', 'מילה'],
+      ['letters', 'وَزِير', 'שר'],
+      ['letters', 'وُزَرَاء', 'שרים'],
+      ['letters', 'وَزِيرَة', 'שרה'],
+      ['letters', 'قَرَأْتُ', 'קראתי'],
+      ['letters', 'كَانَ', 'היה'],
+      ['letters', 'قَلْب', 'לב'],
+      ['letters', 'مَكْتَب', 'משרד'],
+      ['letters', 'بَنْك', 'בנק'],
+      ['letters', 'مُدِير', 'מנהל'],
+      ['letters', 'مُدِيرَة', 'מנהלת'],
+      ['letters', 'فَهِمَ', 'הבין'],
+      ['letters', 'كَلَام', 'דיבור / דברים'],
+      ['letters', 'كِتَاب', 'ספר'],
+      ['letters', 'فَوْقَ', 'מעל'],
+      ['letters', 'دَفْتَر', 'מחברת'],
+      ['letters', 'سَمِعَ', 'שמע'],
+      ['letters', 'بَرْلَمَان', 'פרלמנט'],
+      ['letters', 'غَرْب', 'מערב'],
+      ['letters', 'شَرْق', 'מזרח'],
+      ['letters', 'شِمَال', 'צפון'],
+      ['letters', 'جَنُوب', 'דרום'],
+      ['letters', 'سَافَرَ', 'נסע'],
+      ['letters', 'لَعِبَ', 'שיחק'],
+      ['letters', 'كُرَة', 'כדור'],
+      ['letters', 'مَدْرَسَة', 'בית ספר'],
+      ['letters', 'دَرَسَ', 'למד'],
+      ['letters', 'لُغَة', 'שפה'],
+      ['letters', 'عَرَبِيَّة', 'ערבית'],
+      ['letters', 'تِلْمِيذ', 'תלמיד'],
+      ['letters', 'قِسْم', 'מחלקה / חוג'],
+      ['letters', 'عِبْرِيَّة', 'עברית'],
+      ['letters', 'أُمّ', 'אם / אמא'],
+      ['letters', 'مُغَنِّيَة', 'זמרת'],
+      ['letters', 'مَشْهُورَة', 'מפורסמת'],
+      ['letters', 'طَلَبَ', 'ביקש'],
+      ['letters', 'مُعَلِّم', 'מורה'],
+      ['letters', 'صَفّ', 'כיתה'],
+      ['letters', 'مُسَاعَدَة', 'עזרה'],
+      ['letters', 'كَاتِب', 'סופר / כותב'],
+      ['letters', 'سُودَانِيّ', 'סודאני'],
+      ['letters', 'مِصْرِيّ', 'מצרי'],
+      ['letters', 'رِوَايَة', 'רומן / נובלה'],
+      ['letters', 'عُصْفُور', 'ציפור'],
+      ['letters', 'ظُهْر', 'צוהריים'],
+      ['letters', 'رِسَالَة', 'מכתב / איגרת'],
+      ['letters', 'طَوِيلَة', 'ארוכה'],
+      ['letters', 'جَامِعَة', 'אוניברסיטה'],
+      ['letters', 'ٱلشَّرْق ٱلْأَوْسَط', 'המזרח התיכון'],
+      ['letters', 'فَرْق', 'הבדל'],
+      ['letters', 'بَيْنَ', 'בין'],
+      ['letters', 'حَال', 'מצב'],
+      ['letters', 'خَال', 'דוד (מצד אם)'],
+      ['letters', 'حَلّ', 'פתרון'],
+      ['letters', 'خَلّ', 'חומץ'],
+      ['letters', 'كَيْفَ', 'איך'],
+      ['letters', 'جَلَسَ', 'ישב'],
+      ['letters', 'سَاحَة', 'חצר / רחבה'],
+      ['letters', 'جَدِيدَة', 'חדשה'],
+      ['letters', 'رَأَيْتُ', 'ראיתי'],
+      ['letters', 'كَتَبَ', 'כתב'],
+      ['letters', 'رَأَيْنَا', 'ראינו'],
 
-        // Unit 2: כינויי הגוף (10 items)
-        { unit: UNITS[1], ar: "أَنَا", he: "אני" },
-        { unit: UNITS[1], ar: "أَنْتَ", he: "אתה" },
-        { unit: UNITS[1], ar: "أَنْتِ", he: "את" },
-        { unit: UNITS[1], ar: "هُوَ", he: "הוא" },
-        { unit: UNITS[1], ar: "هِيَ", he: "היא" },
-        { unit: UNITS[1], ar: "نَحْنُ", he: "אנחנו" },
-        { unit: UNITS[1], ar: "أَنْتُمْ", he: "אתם" },
-        { unit: UNITS[1], ar: "أَنْتُنَّ", he: "אתן" },
-        { unit: UNITS[1], ar: "هُمْ", he: "הם" },
-        { unit: UNITS[1], ar: "هُنَّ", he: "הן" },
+      // Unit 2: כינויי הגוף (10)
+      ['pronouns', 'أَنَا', 'אני'],
+      ['pronouns', 'أَنْتَ', 'אתה'],
+      ['pronouns', 'أَنْتِ', 'את'],
+      ['pronouns', 'هُوَ', 'הוא'],
+      ['pronouns', 'هِيَ', 'היא'],
+      ['pronouns', 'نَحْنُ', 'אנחנו'],
+      ['pronouns', 'أَنْتُمْ', 'אתם'],
+      ['pronouns', 'أَنْتُنَّ', 'אתן'],
+      ['pronouns', 'هُمْ', 'הם'],
+      ['pronouns', 'هُنَّ', 'הן'],
 
-        // Unit 3: טקסט 1 (9 items)
-        { unit: UNITS[2], ar: "قَامَ بِـ... (لِـ)", he: "ערך, ביצע" },
-        { unit: UNITS[2], ar: "زِيَارَة", he: "ביקור" },
-        { unit: UNITS[2], ar: "وَزِير ٱلْخَارِجِيَّة", he: "שר החוץ" },
-        { unit: UNITS[2], ar: "جَدِيد", he: "חדש" },
-        { unit: UNITS[2], ar: "صَبَاح", he: "בוקר" },
-        { unit: UNITS[2], ar: "ظُهْر", he: "צוהריים" },
-        { unit: UNITS[2], ar: "حَاكِم", he: "שליט, מושל" },
-        { unit: UNITS[2], ar: "يَوْم ٱلْأَحَد", he: "יום ראשון" },
-        { unit: UNITS[2], ar: "أَخِير", he: "אחרון" },
+      // Unit 3: טקסט 1 (9)
+      ['text1', 'قَامَ بِـ... (لِـ)', 'ערך, ביצע'],
+      ['text1', 'زِيَارَة', 'ביקור'],
+      ['text1', 'وَزِير ٱلْخَارِجِيَّة', 'שר החוץ'],
+      ['text1', 'جَدِيد', 'חדש'],
+      ['text1', 'صَبَاح', 'בוקר'],
+      ['text1', 'ظُهْر', 'צוהריים'],
+      ['text1', 'حَاكِم', 'שליט, מושל'],
+      ['text1', 'يَوْم ٱلْأَحَد', 'יום ראשון'],
+      ['text1', 'أَخِير', 'אחרון'],
 
-        // Unit 4: מילים חדשות (10 items)
-        { unit: UNITS[3], ar: "رَئِيس", he: "נשיא, ראש" },
-        { unit: UNITS[3], ar: "إِمْرَأَة", he: "אישה" },
-        { unit: UNITS[3], ar: "عَاصِمَة", he: "בירה" },
-        { unit: UNITS[3], ar: "وَزِير ٱلنَّقْل", he: "שר התחבורה" },
-        { unit: UNITS[3], ar: "رَئِيس ٱلْحُكُومَة", he: "ראש הממשלה" },
-        { unit: UNITS[3], ar: "صَحِيفَة", he: "עיתון" },
-        { unit: UNITS[3], ar: "زَعِيم", he: "מנהיג" },
-        { unit: UNITS[3], ar: "وَزِير ٱلدَّاخِلِيَّة", he: "שר הפנים" },
-        { unit: UNITS[3], ar: "وَزِير ٱلدِّفَاع", he: "שר הביטחון" },
-        { unit: UNITS[3], ar: "بَحْر", he: "ים" },
+      // Unit 4: מילים חדשות עמ׳ 36 (10)
+      ['new36', 'رَئِيس', 'נשיא, ראש'],
+      ['new36', 'إِمْرَأَة', 'אישה'],
+      ['new36', 'عَاصِمَة', 'בירה'],
+      ['new36', 'وَزِير ٱلنَّقْل', 'שר התחבורה'],
+      ['new36', 'رَئِيس ٱلْحُكُومَة', 'ראש הממשלה'],
+      ['new36', 'صَحِيفَة', 'עיתון'],
+      ['new36', 'زَعِيم', 'מנהיג'],
+      ['new36', 'وَزِير ٱلدَّاخِلِيَّة', 'שר הפנים'],
+      ['new36', 'وَزِير ٱلدِّفَاع', 'שר הביטחון'],
+      ['new36', 'بَحْر', 'ים'],
 
-        // Unit 5: טקסט 2 (12 items)
-        { unit: UNITS[4], ar: "خَرَجَ", he: "יצא" },
-        { unit: UNITS[4], ar: "وَفْد", he: "משלחת" },
-        { unit: UNITS[4], ar: "خِلَالَ", he: "במהלך" },
-        { unit: UNITS[4], ar: "وَصَلَ", he: "הגיע" },
-        { unit: UNITS[4], ar: "قَبْلَ", he: "לפני" },
-        { unit: UNITS[4], ar: "إِجْتَمَعَ", he: "נפגש / התכנס" },
-        { unit: UNITS[4], ar: "سَفِير", he: "שגריר" },
-        { unit: UNITS[4], ar: "هُنَاكَ", he: "שם" },
-        { unit: UNITS[4], ar: "بِشَأْنِ", he: "בנוגע ל-" },
-        { unit: UNITS[4], ar: "مُحَادَثَات", he: "שיחות / דיונים" },
-        { unit: UNITS[4], ar: "مِنْطَقَة", he: "אזור" },
-        { unit: UNITS[4], ar: "أَلْقَى خِطَابًا", he: "נשא נאום" },
+      // Unit 5: טקסט 2 (12)
+      ['text2', 'خَرَجَ', 'יצא'],
+      ['text2', 'وَفْد', 'משלחת'],
+      ['text2', 'خِلَالَ', 'במהלך'],
+      ['text2', 'وَصَلَ', 'הגיע'],
+      ['text2', 'قَبْلَ', 'לפני'],
+      ['text2', 'إِجْتَمَعَ', 'נפגש / התכנס'],
+      ['text2', 'سَفِير', 'שגריר'],
+      ['text2', 'هُنَاكَ', 'שם'],
+      ['text2', 'بِشَأْنِ', 'בנוגע ל-'],
+      ['text2', 'مُحَادَثَات', 'שיחות / דיונים'],
+      ['text2', 'مِنْطَقَة', 'אזור'],
+      ['text2', 'أَلْقَى خِطَابًا', 'נשא נאום'],
 
-        // Unit 6: טקסט 3 (15 items)
-        { unit: UNITS[5], ar: "وَزِير ٱلصِّنَاعَة", he: "שר התעשייה" },
-        { unit: UNITS[5], ar: "وَصَلَ", he: "הגיע" },
-        { unit: UNITS[5], ar: "أَمْسِ", he: "אתמול" },
-        { unit: UNITS[5], ar: "رَسْمِيّ", he: "רשמי" },
-        { unit: UNITS[5], ar: "صَحِيفَة", he: "עיתון" },
-        { unit: UNITS[5], ar: "يَوْمِيَّة", he: "יומי (נ׳)" },
-        { unit: UNITS[5], ar: "مُدِيرَة", he: "מנהלת" },
-        { unit: UNITS[5], ar: "مَكْتَب", he: "משרד" },
-        { unit: UNITS[5], ar: "قَدِمَ", he: "הגיע / בא" },
-        { unit: UNITS[5], ar: "مِنْ", he: "מ- / מתוך" },
-        { unit: UNITS[5], ar: "عَاصِمَة", he: "עיר בירה" },
-        { unit: UNITS[5], ar: "أَمِين", he: "מזכיר" },
-        { unit: UNITS[5], ar: "دَخَلَ", he: "נכנס" },
-        { unit: UNITS[5], ar: "حِزْب", he: "מפלגה" },
-        { unit: UNITS[5], ar: "مُرَاسِل", he: "כַּתָּב / שליח" },
+      // Unit 6: טקסט 3 (15)
+      ['text3', 'وَزِير ٱلصِّنَاعَة', 'שר התעשייה'],
+      ['text3', 'وَصَلَ', 'הגיע'],
+      ['text3', 'أَمْسِ', 'אתמול'],
+      ['text3', 'رَسْمِيّ', 'רשמי'],
+      ['text3', 'صَحِيفَة', 'עיתון'],
+      ['text3', 'يَوْمِيَّة', 'יומי (נ׳)'],
+      ['text3', 'مُدِيرَة', 'מנהלת'],
+      ['text3', 'مَكْتَب', 'משרד'],
+      ['text3', 'قَدِمَ', 'הגיע / בא'],
+      ['text3', 'مِنْ', 'מ- / מתוך'],
+      ['text3', 'عَاصِمَة', 'עיר בירה'],
+      ['text3', 'أَمِين', 'מזכיר'],
+      ['text3', 'دَخَلَ', 'נכנס'],
+      ['text3', 'حِزْب', 'מפלגה'],
+      ['text3', 'مُرَاسِل', 'כַּתָּב / שליח'],
 
-        // Unit 7: ימות השבוע (7 items)
-        { unit: UNITS[6], ar: "يَوْم ٱلْأَحَد", he: "יום ראשון" },
-        { unit: UNITS[6], ar: "يَوْم ٱلْإِثْنَيْنِ", he: "יום שני" },
-        { unit: UNITS[6], ar: "يَوْم ٱلثُّلَاثَاء", he: "יום שלישי" },
-        { unit: UNITS[6], ar: "يَوْم ٱلْأَرْبِعَاء", he: "יום רביעי" },
-        { unit: UNITS[6], ar: "يَوْم ٱلْخَمِيس", he: "יום חמישי" },
-        { unit: UNITS[6], ar: "يَوْم ٱلْجُمْعَة", he: "יום שישי" },
-        { unit: UNITS[6], ar: "يَوْم ٱلسَّبْت", he: "שבת" },
+      // Unit 7: ימות השבוע (7)
+      ['days', 'يَوْم ٱلْأَحَد', 'יום ראשון'],
+      ['days', 'يَوْم ٱلْإِثْنَيْنِ', 'יום שני'],
+      ['days', 'يَوْم ٱلثُّلَاثَاء', 'יום שלישי'],
+      ['days', 'يَوْم ٱلْأَرْبِعَاء', 'יום רביעי'],
+      ['days', 'يَوْم ٱلْخَمِيس', 'יום חמישי'],
+      ['days', 'يَوْم ٱلْجُمْعَة', 'יום שישי'],
+      ['days', 'يَوْم ٱلسَّبْت', 'שבת'],
 
-        // Unit 8: הזמנים (9 items)
-        { unit: UNITS[7], ar: "صَبَاح", he: "בוקר" },
-        { unit: UNITS[7], ar: "ظُهْر", he: "צוהריים" },
-        { unit: UNITS[7], ar: "مَسَاء", he: "ערב" },
-        { unit: UNITS[7], ar: "قَبْلَ ٱلظُّهْر", he: "לפני הצוהריים" },
-        { unit: UNITS[7], ar: "بَعْدَ ٱلظُّهْر", he: "אחרי הצוהריים" },
-        { unit: UNITS[7], ar: "أَمْسِ", he: "אתמול" },
-        { unit: UNITS[7], ar: "غَدًا", he: "מחר" },
-        { unit: UNITS[7], ar: "قَبْلَ شَهْر", he: "לפני חודש" },
-        { unit: UNITS[7], ar: "ٱلْأُسْبُوع ٱلْقَادِم", he: "בשבוע הבא" }
-      ];
+      // Unit 8: הזמנים (9)
+      ['times', 'صَبَاح', 'בוקר'],
+      ['times', 'ظُهْر', 'צוהריים'],
+      ['times', 'مَسَاء', 'ערב'],
+      ['times', 'قَبْلَ ٱلظُّهْر', 'לפני הצוהריים'],
+      ['times', 'بَعْدَ ٱلظُّهْر', 'אחרי הצוהריים'],
+      ['times', 'أَمْسِ', 'אתמול'],
+      ['times', 'غَدًا', 'מחר'],
+      ['times', 'قَبْلَ شَهْر', 'לפני חודש'],
+      ['times', 'ٱلْأُسْبُوع ٱلْقَادِم', 'בשבוע הבא']
+    ].map(([unit, ar, he], idx) => ({ id: idx + 1, unit, ar, he }));
 
-      /**
-       * App State
-       */
-      const state = {
-        activeTab: "memory", // "memory" | "quiz" | "list"
-        selectedUnit: "all",
-        pairCount: 8,
-        // Memory game state
-        cards: [], // { id, pairId, lang: "ar"|"he", text, status: "back"|"open"|"matched"|"wrong" }
-        openIndices: [],
-        mismatchTimer: null,
-        peekTimer: null,
-        isPeeking: false,
-        matchedCount: 0,
-        totalPairsInRound: 8,
-        movesCount: 0,
-        // Quiz state
-        quizList: [],
-        quizIndex: 0,
-        quizAnswered: false
-      };
+    // =========================================================================
+    // 2. AL-TAARIF DATA (68 items: 31 from presentation + 37 from booklet)
+    //    Canonical Unicode: Consonant + Shadda (\u0651) + Vowel (\u064E/\u064F/\u0650)
+    // =========================================================================
+    const FATHA = '\u064E';
+    const DAMMA = '\u064F';
+    const KASRA = '\u0650';
+    const SUKUN = '\u0652';
+    const SHADDA = '\u0651';
+    const WASLA = '\u0671';
 
-      /**
-       * Fisher-Yates Shuffle
-       */
-      function shuffleArray(list) {
-        const arr = list.slice();
-        for (let i = arr.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          const temp = arr[i];
-          arr[i] = arr[j];
-          arr[j] = temp;
-        }
-        return arr;
+    function buildAlWord(pos, mode, f, v, r) {
+      const alif = pos === 'start' ? 'أ' + FATHA : WASLA;
+      if (mode === 'moon') {
+        return alif + 'ل' + SUKUN + f + v + r;
+      }
+      return alif + 'ل' + f + SHADDA + v + r;
+    }
+
+    const AL_ITEMS = [
+      // --- FROM PRESENTATION (31) ---
+      { src: 'deck', type: 'start', tpl: '{0}', he: 'הבית', t: [{ pos: 'start', mode: 'moon', f: 'ب', v: FATHA, r: 'يْت' }] },
+      { src: 'deck', type: 'start', tpl: '{0}', he: 'הנהר', t: [{ pos: 'start', mode: 'sun', f: 'ن', v: FATHA, r: 'هْر' }] },
+      { src: 'deck', type: 'start', tpl: '{0}', he: 'המלך', t: [{ pos: 'start', mode: 'moon', f: 'م', v: FATHA, r: 'لِك' }] },
+      { src: 'deck', type: 'start', tpl: '{0}', he: 'הבית / הדירה', t: [{ pos: 'start', mode: 'sun', f: 'د', v: FATHA, r: 'ار' }] },
+      { src: 'deck', type: 'start', tpl: '{0}', he: 'האש', t: [{ pos: 'start', mode: 'sun', f: 'ن', v: FATHA, r: 'ار' }] },
+      { src: 'deck', type: 'start', tpl: '{0}', he: 'הכלב', t: [{ pos: 'start', mode: 'moon', f: 'ك', v: FATHA, r: 'لْب' }] },
+      { src: 'deck', type: 'start', tpl: '{0}', he: 'המדינה', t: [{ pos: 'start', mode: 'sun', f: 'د', v: FATHA, r: 'وْلَة' }] },
+      { src: 'deck', type: 'start', tpl: '{0}', he: 'השמן', t: [{ pos: 'start', mode: 'sun', f: 'ز', v: FATHA, r: 'يْت' }] },
+      { src: 'deck', type: 'start', tpl: '{0}', he: 'הבדואי', t: [{ pos: 'start', mode: 'moon', f: 'ب', v: FATHA, r: 'دَوِيّ' }] },
+      { src: 'deck', type: 'start', tpl: '{0}', he: 'השר', t: [{ pos: 'start', mode: 'moon', f: 'و', v: FATHA, r: 'زِير' }] },
+      { src: 'deck', type: 'start', tpl: '{0}', he: 'ההודעה / גילוי הדעת', t: [{ pos: 'start', mode: 'moon', f: 'ب', v: FATHA, r: 'يَان' }] },
+      { src: 'deck', type: 'start', tpl: '{0}', he: 'הדלת', t: [{ pos: 'start', mode: 'moon', f: 'ب', v: FATHA, r: 'اب' }] },
+      { src: 'deck', type: 'start', tpl: '{0} كَبِير.', he: 'הבית גדול.', t: [{ pos: 'start', mode: 'moon', f: 'ب', v: FATHA, r: 'يْت' }] },
+      { src: 'deck', type: 'start', tpl: '{0} كَبِير.', he: 'הנהר גדול.', t: [{ pos: 'start', mode: 'sun', f: 'ن', v: FATHA, r: 'هْر' }] },
+      { src: 'deck', type: 'start', tpl: '{0} هَرَبَ.', he: 'הכלב ברח.', t: [{ pos: 'start', mode: 'moon', f: 'ك', v: FATHA, r: 'لْب' }] },
+      { src: 'deck', type: 'start', tpl: '{0} هَامّ.', he: 'השמן חשוב.', t: [{ pos: 'start', mode: 'sun', f: 'ز', v: FATHA, r: 'يْت' }] },
+      { src: 'deck', type: 'start', tpl: '{0} هَرَبَ.', he: 'הדרוזי ברח.', t: [{ pos: 'start', mode: 'sun', f: 'د', v: DAMMA, r: 'رْزِيّ' }] },
+
+      { src: 'deck', type: 'mid', tpl: 'هَرَبَ {0}.', he: 'הכלב ברח.', t: [{ pos: 'mid', mode: 'moon', f: 'ك', v: FATHA, r: 'لْب' }] },
+      { src: 'deck', type: 'mid', tpl: 'بَدَأَ {0}.', he: 'השר התחיל.', t: [{ pos: 'mid', mode: 'moon', f: 'و', v: FATHA, r: 'زِير' }] },
+      { src: 'deck', type: 'mid', tpl: 'كَتَبَ {0}.', he: 'כתב את ההודעה.', t: [{ pos: 'mid', mode: 'moon', f: 'ب', v: FATHA, r: 'يَان' }] },
+      { src: 'deck', type: 'mid', tpl: 'زَارَ {0}.', he: 'הבדואי ביקר.', t: [{ pos: 'mid', mode: 'moon', f: 'ب', v: FATHA, r: 'دَوِيّ' }] },
+      { src: 'deck', type: 'mid', tpl: 'هَل {0} كَبِير؟', he: 'האם הבית גדול?', t: [{ pos: 'mid', mode: 'moon', f: 'ب', v: FATHA, r: 'يْت' }] },
+      { src: 'deck', type: 'mid', tpl: 'مَاذَا كَتَبَ {0}؟', he: 'מה כתב השר?', t: [{ pos: 'mid', mode: 'moon', f: 'و', v: FATHA, r: 'زِير' }] },
+      { src: 'deck', type: 'mid', tpl: 'هٰذَا {0} هَامّ.', he: 'הבית הזה חשוב.', t: [{ pos: 'mid', mode: 'moon', f: 'ب', v: FATHA, r: 'يْت' }] },
+      { src: 'deck', type: 'mid', tpl: 'هٰذَا {0} هَامّ.', he: 'ההודעה הזאת חשובה.', t: [{ pos: 'mid', mode: 'moon', f: 'ب', v: FATHA, r: 'يَان' }] },
+      { src: 'deck', type: 'mid', tpl: 'هٰذَا {0} كَبِير.', he: 'הנהר הזה גדול.', t: [{ pos: 'mid', mode: 'sun', f: 'ن', v: FATHA, r: 'هْر' }] },
+      { src: 'deck', type: 'mid', tpl: 'هٰذَا {0} هَامّ.', he: 'המלך הזה חשוב.', t: [{ pos: 'mid', mode: 'moon', f: 'م', v: FATHA, r: 'لِك' }] },
+      { src: 'deck', type: 'mid', tpl: 'هٰذَا {0} جَدِيد.', he: 'השר הזה חדש.', t: [{ pos: 'mid', mode: 'moon', f: 'و', v: FATHA, r: 'زِير' }] },
+
+      {
+        src: 'deck', type: 'double', tpl: 'زَارَ {0} {1}.', he: 'המלך ביקר בבית.',
+        t: [
+          { pos: 'mid', mode: 'moon', f: 'م', v: FATHA, r: 'لِك' },
+          { pos: 'mid', mode: 'sun', f: 'د', v: FATHA, r: 'ار' }
+        ]
+      },
+      {
+        src: 'deck', type: 'double', tpl: 'بَدَأَ {0} {1}.', he: 'השר התחיל את ההודעה.',
+        t: [
+          { pos: 'mid', mode: 'moon', f: 'و', v: FATHA, r: 'زِير' },
+          { pos: 'mid', mode: 'moon', f: 'ب', v: FATHA, r: 'يَان' }
+        ]
+      },
+      {
+        src: 'deck', type: 'double', tpl: 'زَارَ {0} {1}.', he: 'השר ביקר בנהר.',
+        t: [
+          { pos: 'mid', mode: 'moon', f: 'و', v: FATHA, r: 'زِير' },
+          { pos: 'mid', mode: 'sun', f: 'ن', v: FATHA, r: 'هْر' }
+        ]
+      },
+
+      // --- FROM BOOKLET (37) ---
+      { src: 'booklet', type: 'start', tpl: '{0}', he: 'הספר', t: [{ pos: 'start', mode: 'moon', f: 'ك', v: KASRA, r: 'تَاب' }] },
+      { src: 'booklet', type: 'start', tpl: '{0}', he: 'בית הספר', t: [{ pos: 'start', mode: 'moon', f: 'م', v: FATHA, r: 'دْرَسَة' }] },
+      { src: 'booklet', type: 'start', tpl: '{0}', he: 'האוניברסיטה', t: [{ pos: 'start', mode: 'moon', f: 'ج', v: FATHA, r: 'امِعَة' }] },
+      { src: 'booklet', type: 'start', tpl: '{0}', he: 'המפלגה', t: [{ pos: 'start', mode: 'moon', f: 'ح', v: KASRA, r: 'زْب' }] },
+      { src: 'booklet', type: 'start', tpl: '{0}', he: 'הדוד (מצד אם)', t: [{ pos: 'start', mode: 'moon', f: 'خ', v: FATHA, r: 'ال' }] },
+      { src: 'booklet', type: 'start', tpl: '{0}', he: 'עיר הבירה', t: [{ pos: 'start', mode: 'moon', f: 'ع', v: FATHA, r: 'اصِمَة' }] },
+      { src: 'booklet', type: 'start', tpl: '{0}', he: 'המערב', t: [{ pos: 'start', mode: 'moon', f: 'غ', v: FATHA, r: 'رْب' }] },
+      { src: 'booklet', type: 'start', tpl: '{0}', he: 'ההבדל', t: [{ pos: 'start', mode: 'moon', f: 'ف', v: FATHA, r: 'رْق' }] },
+      { src: 'booklet', type: 'start', tpl: '{0}', he: 'הלב', t: [{ pos: 'start', mode: 'moon', f: 'ق', v: FATHA, r: 'لْب' }] },
+      { src: 'booklet', type: 'start', tpl: '{0}', he: 'המזרח', t: [{ pos: 'start', mode: 'sun', f: 'ش', v: FATHA, r: 'رْق' }] },
+      { src: 'booklet', type: 'start', tpl: '{0}', he: 'העיתון', t: [{ pos: 'start', mode: 'sun', f: 'ص', v: FATHA, r: 'حِيفَة' }] },
+      { src: 'booklet', type: 'start', tpl: '{0}', he: 'הצוהריים', t: [{ pos: 'start', mode: 'sun', f: 'ظ', v: DAMMA, r: 'هْر' }] },
+      { src: 'booklet', type: 'start', tpl: '{0}', he: 'השגריר', t: [{ pos: 'start', mode: 'sun', f: 'س', v: FATHA, r: 'فِير' }] },
+      { src: 'booklet', type: 'start', tpl: '{0}', he: 'התלמיד', t: [{ pos: 'start', mode: 'sun', f: 'ت', v: KASRA, r: 'لْمِيذ' }] },
+      { src: 'booklet', type: 'start', tpl: '{0}', he: 'הבגדים', t: [{ pos: 'start', mode: 'sun', f: 'ث', v: KASRA, r: 'يَاب' }] },
+      { src: 'booklet', type: 'start', tpl: '{0}', he: 'המכתב', t: [{ pos: 'start', mode: 'sun', f: 'ر', v: KASRA, r: 'سَالَة' }] },
+      { src: 'booklet', type: 'start', tpl: '{0}', he: 'השפה', t: [{ pos: 'start', mode: 'sun', f: 'ل', v: DAMMA, r: 'غَة' }] },
+
+      { src: 'booklet', type: 'mid', tpl: 'وَزِير {0}', he: 'שר החוץ', t: [{ pos: 'mid', mode: 'moon', f: 'خ', v: FATHA, r: 'ارِجِيَّة' }] },
+      { src: 'booklet', type: 'mid', tpl: 'وَزِير {0}', he: 'שר הפנים', t: [{ pos: 'mid', mode: 'sun', f: 'د', v: FATHA, r: 'اخِلِيَّة' }] },
+      { src: 'booklet', type: 'mid', tpl: 'وَزِير {0}', he: 'שר הביטחון', t: [{ pos: 'mid', mode: 'sun', f: 'د', v: KASRA, r: 'فَاع' }] },
+      { src: 'booklet', type: 'mid', tpl: 'وَزِير {0}', he: 'שר התחבורה', t: [{ pos: 'mid', mode: 'sun', f: 'ن', v: FATHA, r: 'قْل' }] },
+      { src: 'booklet', type: 'mid', tpl: 'وَزِير {0}', he: 'שר התעשייה', t: [{ pos: 'mid', mode: 'sun', f: 'ص', v: KASRA, r: 'نَاعَة' }] },
+      { src: 'booklet', type: 'mid', tpl: 'رَئِيس {0}', he: 'ראש הממשלה', t: [{ pos: 'mid', mode: 'moon', f: 'ح', v: DAMMA, r: 'كُومَة' }] },
+      { src: 'booklet', type: 'mid', tpl: 'يَوْم {0}', he: 'יום ראשון', t: [{ pos: 'mid', mode: 'moon', f: 'أ', v: FATHA, r: 'حَد' }] },
+      { src: 'booklet', type: 'mid', tpl: 'يَوْم {0}', he: 'יום שלישי', t: [{ pos: 'mid', mode: 'sun', f: 'ث', v: DAMMA, r: 'لَاثَاء' }] },
+      { src: 'booklet', type: 'mid', tpl: 'يَوْم {0}', he: 'יום חמישי', t: [{ pos: 'mid', mode: 'moon', f: 'خ', v: FATHA, r: 'مِيس' }] },
+      { src: 'booklet', type: 'mid', tpl: 'يَوْم {0}', he: 'יום שבת', t: [{ pos: 'mid', mode: 'sun', f: 'س', v: FATHA, r: 'بْت' }] },
+      { src: 'booklet', type: 'mid', tpl: 'قَبْلَ {0}', he: 'לפני הצוהריים', t: [{ pos: 'mid', mode: 'sun', f: 'ظ', v: DAMMA, r: 'هْر' }] },
+      { src: 'booklet', type: 'mid', tpl: 'بَعْدَ {0}', he: 'אחרי הצוהריים', t: [{ pos: 'mid', mode: 'sun', f: 'ظ', v: DAMMA, r: 'هْر' }] },
+
+      {
+        src: 'booklet', type: 'double', tpl: '{0} {1}', he: 'המזרח התיכון',
+        t: [
+          { pos: 'start', mode: 'sun', f: 'ش', v: FATHA, r: 'رْق' },
+          { pos: 'mid', mode: 'moon', f: 'أ', v: FATHA, r: 'وْسَط' }
+        ]
+      },
+      {
+        src: 'booklet', type: 'double', tpl: '{0} {1}', he: 'בשבוע הבא',
+        t: [
+          { pos: 'start', mode: 'moon', f: 'أ', v: DAMMA, r: 'سْبُوع' },
+          { pos: 'mid', mode: 'moon', f: 'ق', v: FATHA, r: 'ادِم' }
+        ]
+      },
+      {
+        src: 'booklet', type: 'double', tpl: 'سَمِعَ {0} {1}.', he: 'התלמיד שמע את הדברים.',
+        t: [
+          { pos: 'mid', mode: 'sun', f: 'ت', v: KASRA, r: 'لْمِيذ' },
+          { pos: 'mid', mode: 'moon', f: 'ك', v: FATHA, r: 'لَام' }
+        ]
+      },
+      {
+        src: 'booklet', type: 'double', tpl: 'دَخَلَ {0} {1}.', he: 'השגריר נכנס למשרד.',
+        t: [
+          { pos: 'mid', mode: 'sun', f: 'س', v: FATHA, r: 'فِير' },
+          { pos: 'mid', mode: 'moon', f: 'م', v: FATHA, r: 'كْتَب' }
+        ]
+      },
+      {
+        src: 'booklet', type: 'double', tpl: 'كَتَبَ {0} {1}.', he: 'הסופר כתב את הרומן.',
+        t: [
+          { pos: 'mid', mode: 'moon', f: 'ك', v: FATHA, r: 'اتِب' },
+          { pos: 'mid', mode: 'sun', f: 'ر', v: KASRA, r: 'وَايَة' }
+        ]
+      },
+      {
+        src: 'booklet', type: 'double', tpl: 'دَرَسَ {0} {1}.', he: 'התלמיד למד את השפה.',
+        t: [
+          { pos: 'mid', mode: 'sun', f: 'ت', v: KASRA, r: 'لْمِيذ' },
+          { pos: 'mid', mode: 'sun', f: 'ل', v: DAMMA, r: 'غَة' }
+        ]
+      },
+      {
+        src: 'booklet', type: 'double', tpl: 'قَرَأْتُ {0} {1}.', he: 'קראתי את העיתון היומי.',
+        t: [
+          { pos: 'mid', mode: 'sun', f: 'ص', v: FATHA, r: 'حِيفَة' },
+          { pos: 'mid', mode: 'moon', f: 'ي', v: FATHA, r: 'وْمِيَّة' }
+        ]
+      },
+      {
+        src: 'booklet', type: 'double', tpl: 'دَخَلَ {0} {1}.', he: 'המנהל נכנס לכיתה.',
+        t: [
+          { pos: 'mid', mode: 'moon', f: 'م', v: DAMMA, r: 'دِير' },
+          { pos: 'mid', mode: 'sun', f: 'ص', v: FATHA, r: 'فّ' }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 3. UTILITIES
+    // =========================================================================
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function stripDiacritics(str) {
+      return str
+        .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g, '')
+        .replace(/[\u0671\u0623\u0625\u0622]/g, 'ا')
+        .toLowerCase()
+        .trim();
+    }
+
+    function getUnitWords(unitId, dedupe = true) {
+      const raw = unitId === 'all' ? VOCAB : VOCAB.filter(w => w.unit === unitId);
+      if (!dedupe) return raw;
+      const seenAr = new Set();
+      return raw.filter(w => {
+        if (seenAr.has(w.ar)) return false;
+        seenAr.add(w.ar);
+        return true;
+      });
+    }
+
+    function populateUnitSelect(selectEl) {
+      selectEl.innerHTML = '';
+      UNITS.forEach(u => {
+        const opt = document.createElement('option');
+        opt.value = u.id;
+        opt.textContent = u.label;
+        selectEl.appendChild(opt);
+      });
+    }
+
+    // =========================================================================
+    // 4. TABS
+    // =========================================================================
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+        document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + target));
+      });
+    });
+
+    // =========================================================================
+    // 5. MEMORY GAME
+    // =========================================================================
+    const memUnitEl = document.getElementById('mem-unit');
+    const memGridEl = document.getElementById('memory-grid');
+    const memMatchedEl = document.getElementById('mem-matched');
+    const memTotalEl = document.getElementById('mem-total');
+    const memMovesEl = document.getElementById('mem-moves');
+    const memWinBanner = document.getElementById('mem-win-banner');
+    const memWinText = document.getElementById('mem-win-text');
+    const memPeekBtn = document.getElementById('mem-peek-btn');
+
+    populateUnitSelect(memUnitEl);
+
+    let memPairsCount = 8;
+    let memFlipped = [];
+    let memMatched = 0;
+    let memTotal = 8;
+    let memMoves = 0;
+    let memPendingReset = false;
+    let memResetTimer = null;
+    let memPeekTimer = null;
+    let memIsPeeking = false;
+
+    function clearMemReset() {
+      if (memResetTimer) {
+        clearTimeout(memResetTimer);
+        memResetTimer = null;
+      }
+      if (memPendingReset && memFlipped.length === 2) {
+        memFlipped.forEach(c => c.classList.remove('flipped', 'wrong'));
+        memFlipped = [];
+        memPendingReset = false;
+      }
+    }
+
+    function startMemoryGame() {
+      clearMemReset();
+      if (memPeekTimer) {
+        clearTimeout(memPeekTimer);
+        memPeekTimer = null;
+      }
+      memIsPeeking = false;
+      memPeekBtn.disabled = false;
+
+      const pool = shuffle(getUnitWords(memUnitEl.value, true));
+      memTotal = Math.min(memPairsCount, pool.length);
+      const selected = pool.slice(0, memTotal);
+
+      memMatched = 0;
+      memMoves = 0;
+      memFlipped = [];
+      memPendingReset = false;
+
+      memMatchedEl.textContent = '0';
+      memTotalEl.textContent = String(memTotal);
+      memMovesEl.textContent = '0';
+      memWinBanner.classList.remove('show');
+
+      const deck = [];
+      selected.forEach((word, pairIdx) => {
+        deck.push({ pairId: pairIdx, lang: 'ar', text: word.ar });
+        deck.push({ pairId: pairIdx, lang: 'he', text: word.he });
+      });
+
+      const shuffledDeck = shuffle(deck);
+      memGridEl.className = 'memory-grid cols-' + (memTotal <= 6 ? 6 : memTotal <= 8 ? 8 : memTotal <= 10 ? 10 : 12);
+      memGridEl.innerHTML = '';
+
+      shuffledDeck.forEach(cardData => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'mem-card lang-' + cardData.lang;
+        btn.dataset.pairId = String(cardData.pairId);
+        btn.dataset.lang = cardData.lang;
+
+        const back = document.createElement('span');
+        back.className = 'card-back';
+        const mark = document.createElement('span');
+        mark.className = 'card-back-mark';
+        mark.textContent = '؟';
+        const sub = document.createElement('span');
+        sub.className = 'card-back-sub';
+        sub.textContent = 'לחצו לפתיחה';
+        back.appendChild(mark);
+        back.appendChild(sub);
+
+        const front = document.createElement('span');
+        front.className = 'card-front';
+        const tag = document.createElement('span');
+        tag.className = 'lang-tag';
+        tag.textContent = cardData.lang === 'ar' ? 'ערבית' : 'עברית';
+        const txt = document.createElement('span');
+        txt.textContent = cardData.text;
+        front.appendChild(tag);
+        front.appendChild(txt);
+
+        btn.appendChild(back);
+        btn.appendChild(front);
+
+        btn.addEventListener('click', () => handleMemoryCardClick(btn));
+        memGridEl.appendChild(btn);
+      });
+    }
+
+    function handleMemoryCardClick(cardEl) {
+      if (memIsPeeking) return;
+      if (cardEl.classList.contains('matched')) return;
+
+      // Fast clicking: if 2 wrong cards are waiting, close them immediately
+      if (memPendingReset) {
+        clearMemReset();
       }
 
-      /**
-       * Get Filtered Vocabulary Pool
-       */
-      function getFilteredVocabulary() {
-        if (state.selectedUnit === "all") {
-          return VOCABULARY;
-        }
-        return VOCABULARY.filter(function (item) {
-          return item.unit === state.selectedUnit;
-        });
-      }
+      if (cardEl.classList.contains('flipped')) return;
 
-      /**
-       * Pick N Unique Pairs (no duplicate Arabic text or Hebrew text in the same board)
-       */
-      function selectRandomUniquePairs(pool, count) {
-        const shuffled = shuffleArray(pool);
-        const chosen = [];
-        const usedArabic = new Set();
-        const usedHebrew = new Set();
+      cardEl.classList.add('flipped');
+      memFlipped.push(cardEl);
 
-        for (let i = 0; i < shuffled.length; i++) {
-          const item = shuffled[i];
-          const arNorm = item.ar.trim();
-          const heNorm = item.he.trim();
-          if (!usedArabic.has(arNorm) && !usedHebrew.has(heNorm)) {
-            usedArabic.add(arNorm);
-            usedHebrew.add(heNorm);
-            chosen.push({
-              pairId: "p_" + chosen.length,
-              ar: item.ar,
-              he: item.he
-            });
-            if (chosen.length >= count) {
-              break;
-            }
+      if (memFlipped.length === 2) {
+        memMoves += 1;
+        memMovesEl.textContent = String(memMoves);
+
+        const [a, b] = memFlipped;
+        const isMatch = a.dataset.pairId === b.dataset.pairId && a.dataset.lang !== b.dataset.lang;
+
+        if (isMatch) {
+          a.classList.remove('flipped');
+          b.classList.remove('flipped');
+          a.classList.add('matched');
+          b.classList.add('matched');
+          memFlipped = [];
+          memMatched += 1;
+          memMatchedEl.textContent = String(memMatched);
+
+          if (memMatched === memTotal) {
+            memWinText.textContent = `התאמתם את כל ${memTotal} הזוגות ב-${memMoves} מהלכים.`;
+            memWinBanner.classList.add('show');
           }
-        }
-        return chosen;
-      }
-
-      /**
-       * Clear any running timers safely
-       */
-      function clearGameTimers() {
-        if (state.mismatchTimer !== null) {
-          clearTimeout(state.mismatchTimer);
-          state.mismatchTimer = null;
-        }
-        if (state.peekTimer !== null) {
-          clearTimeout(state.peekTimer);
-          state.peekTimer = null;
-        }
-        state.isPeeking = false;
-      }
-
-      /**
-       * Start a New Randomized Memory Round
-       */
-      function startNewMemoryRound() {
-        clearGameTimers();
-
-        const pool = getFilteredVocabulary();
-        const pairs = selectRandomUniquePairs(pool, state.pairCount);
-
-        state.totalPairsInRound = pairs.length;
-        state.matchedCount = 0;
-        state.movesCount = 0;
-        state.openIndices = [];
-
-        const deck = [];
-        for (let i = 0; i < pairs.length; i++) {
-          deck.push({
-            pairId: pairs[i].pairId,
-            lang: "ar",
-            text: pairs[i].ar,
-            status: "back"
-          });
-          deck.push({
-            pairId: pairs[i].pairId,
-            lang: "he",
-            text: pairs[i].he,
-            status: "back"
-          });
-        }
-
-        state.cards = shuffleArray(deck);
-
-        const completeCard = document.getElementById("roundCompleteCard");
-        completeCard.classList.add("hidden");
-
-        updateStatsDisplay();
-        renderMemoryGrid();
-      }
-
-      /**
-       * Update Pairs Found & Moves Counters
-       */
-      function updateStatsDisplay() {
-        document.getElementById("pairsFoundText").textContent =
-          state.matchedCount + " / " + state.totalPairsInRound;
-        document.getElementById("movesCountText").textContent = String(state.movesCount);
-      }
-
-      /**
-       * Responsive Typography Sizing for Cards
-       */
-      function getArabicSizeClass(text) {
-        const len = text.length;
-        if (len <= 6) return "text-2xl sm:text-3xl md:text-4xl";
-        if (len <= 11) return "text-xl sm:text-2xl md:text-3xl";
-        if (len <= 16) return "text-lg sm:text-xl md:text-2xl";
-        return "text-base sm:text-lg md:text-xl";
-      }
-
-      function getHebrewSizeClass(text) {
-        const len = text.length;
-        if (len <= 8) return "text-base sm:text-lg md:text-xl";
-        if (len <= 16) return "text-sm sm:text-base md:text-lg";
-        return "text-xs sm:text-sm md:text-base";
-      }
-
-      /**
-       * Render All Cards in the Memory Grid
-       */
-      function renderMemoryGrid() {
-        const grid = document.getElementById("memoryGrid");
-        grid.innerHTML = "";
-
-        for (let i = 0; i < state.cards.length; i++) {
-          const card = state.cards[i];
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.dataset.cardIndex = String(i);
-
-          if (card.status === "back") {
-            btn.className = "game-card card-back";
-            btn.setAttribute("aria-label", "קלף סגור מספר " + (i + 1));
-            btn.innerHTML =
-              '<div class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/15 border border-white/25 flex items-center justify-center">' +
-              '<span class="font-arabic text-xl font-bold text-white">؟</span>' +
-              "</div>";
-          } else {
-            const isAr = card.lang === "ar";
-            let statusClass = "card-open";
-            if (card.status === "matched") statusClass = "card-matched";
-            else if (card.status === "wrong") statusClass = "card-wrong";
-
-            const langClass = isAr ? "lang-ar" : "lang-he";
-            const badgeText = isAr ? "عربي" : "עברית";
-            const badgeStyle = isAr
-              ? "bg-teal-100 text-teal-800 border-teal-200"
-              : "bg-amber-100 text-amber-900 border-amber-200";
-            const wordStyle = isAr
-              ? "font-arabic font-bold text-slate-900 " + getArabicSizeClass(card.text)
-              : "font-hebrew font-bold text-slate-800 leading-snug " + getHebrewSizeClass(card.text);
-
-            btn.className = "game-card " + statusClass + " " + langClass;
-            if (card.status === "matched") {
-              btn.disabled = true;
-            }
-            btn.setAttribute(
-              "aria-label",
-              (isAr ? "ערבית: " : "עברית: ") + card.text
-            );
-            btn.innerHTML =
-              '<span class="absolute top-1.5 right-2 text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-full border ' +
-              badgeStyle +
-              '">' +
-              badgeText +
-              "</span>" +
-              '<div class="mt-3 px-1 w-full break-words ' +
-              wordStyle +
-              '">' +
-              escapeHtml(card.text) +
-              "</div>";
-          }
-
-          grid.appendChild(btn);
-        }
-      }
-
-      /**
-       * Handle Tapping / Clicking a Memory Card (Includes Fast-Tap Auto-Close)
-       */
-      function onMemoryCardTap(index) {
-        if (state.isPeeking) return;
-        const tappedCard = state.cards[index];
-        if (!tappedCard) return;
-        if (tappedCard.status === "matched" || tappedCard.status === "open") return;
-
-        // Requirement #5: If 2 mismatched cards are currently open/wrong waiting to flip back,
-        // immediately close them and open the newly tapped card so fast tapping never feels laggy!
-        if (state.mismatchTimer !== null) {
-          clearTimeout(state.mismatchTimer);
-          state.mismatchTimer = null;
-          for (let i = 0; i < state.cards.length; i++) {
-            if (state.cards[i].status === "wrong" || state.cards[i].status === "open") {
-              state.cards[i].status = "back";
-            }
-          }
-          state.openIndices = [];
-        }
-
-        // Open the newly tapped card
-        tappedCard.status = "open";
-        state.openIndices.push(index);
-
-        if (state.openIndices.length === 2) {
-          state.movesCount += 1;
-          const idx1 = state.openIndices[0];
-          const idx2 = state.openIndices[1];
-          const card1 = state.cards[idx1];
-          const card2 = state.cards[idx2];
-
-          if (card1.pairId === card2.pairId && card1.lang !== card2.lang) {
-            // Match found!
-            card1.status = "matched";
-            card2.status = "matched";
-            state.openIndices = [];
-            state.matchedCount += 1;
-            updateStatsDisplay();
-            renderMemoryGrid();
-
-            if (state.matchedCount === state.totalPairsInRound) {
-              const completeCard = document.getElementById("roundCompleteCard");
-              const summaryText = document.getElementById("roundCompleteSummary");
-              summaryText.textContent =
-                "התאמתם בהצלחה " +
-                state.totalPairsInRound +
-                " זוגות ב-" +
-                state.movesCount +
-                " מהלכים. לחצו על הכפתור לסיבוב חדש עם מילים אקראיות!";
-              completeCard.classList.remove("hidden");
-            }
-            return;
-          } else {
-            // Mismatch
-            card1.status = "wrong";
-            card2.status = "wrong";
-            updateStatsDisplay();
-            renderMemoryGrid();
-
-            state.mismatchTimer = setTimeout(function () {
-              if (state.cards[idx1] && state.cards[idx1].status === "wrong") {
-                state.cards[idx1].status = "back";
-              }
-              if (state.cards[idx2] && state.cards[idx2].status === "wrong") {
-                state.cards[idx2].status = "back";
-              }
-              state.openIndices = [];
-              state.mismatchTimer = null;
-              renderMemoryGrid();
-            }, 900);
-            return;
-          }
-        }
-
-        updateStatsDisplay();
-        renderMemoryGrid();
-      }
-
-      /**
-       * Peek Board for 2 Seconds
-       */
-      function peekMemoryBoard() {
-        if (state.isPeeking) return;
-        if (state.matchedCount === state.totalPairsInRound) return;
-
-        clearGameTimers();
-        state.openIndices = [];
-        state.isPeeking = true;
-
-        const previousStatuses = state.cards.map(function (c) {
-          return c.status;
-        });
-
-        for (let i = 0; i < state.cards.length; i++) {
-          if (state.cards[i].status !== "matched") {
-            state.cards[i].status = "open";
-          }
-        }
-        renderMemoryGrid();
-
-        state.peekTimer = setTimeout(function () {
-          for (let i = 0; i < state.cards.length; i++) {
-            if (state.cards[i].status !== "matched") {
-              state.cards[i].status =
-                previousStatuses[i] === "matched" ? "matched" : "back";
-            }
-          }
-          state.isPeeking = false;
-          state.peekTimer = null;
-          renderMemoryGrid();
-        }, 2000);
-      }
-
-      /**
-       * Update Pair Count Button Styles
-       */
-      function updatePairButtonsUI() {
-        const buttons = document.querySelectorAll(".pair-count-btn");
-        for (let i = 0; i < buttons.length; i++) {
-          const btn = buttons[i];
-          const val = parseInt(btn.dataset.pairs, 10);
-          if (val === state.pairCount) {
-            btn.className =
-              "pair-count-btn px-2.5 sm:px-3 py-2.5 rounded-xl border text-xs sm:text-sm font-extrabold transition cursor-pointer bg-teal-700 border-teal-700 text-white shadow-xs";
-          } else {
-            btn.className =
-              "pair-count-btn px-2.5 sm:px-3 py-2.5 rounded-xl border text-xs sm:text-sm font-bold transition cursor-pointer bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100";
-          }
-        }
-      }
-
-      /**
-       * Quick Practice Quiz (Arabic -> Hebrew)
-       */
-      function startQuizMode() {
-        const pool = getFilteredVocabulary();
-        const seenAr = new Set();
-        const uniqueWords = [];
-        const shuffled = shuffleArray(pool);
-
-        for (let i = 0; i < shuffled.length; i++) {
-          const arNorm = shuffled[i].ar.trim();
-          if (!seenAr.has(arNorm)) {
-            seenAr.add(arNorm);
-            uniqueWords.push(shuffled[i]);
-          }
-        }
-
-        state.quizList = uniqueWords;
-        state.quizIndex = 0;
-        renderQuizCard();
-      }
-
-      function renderQuizCard() {
-        if (!state.quizList.length) return;
-        if (state.quizIndex >= state.quizList.length) {
-          state.quizList = shuffleArray(state.quizList);
-          state.quizIndex = 0;
-        }
-
-        state.quizAnswered = false;
-        const current = state.quizList[state.quizIndex];
-
-        document.getElementById("quizPromptArabic").textContent = current.ar;
-        document.getElementById("quizCounterLabel").textContent =
-          "מילה " + (state.quizIndex + 1) + " מתוך " + state.quizList.length;
-        document.getElementById("quizUnitLabel").textContent =
-          state.selectedUnit === "all" ? "כל היחידות (מעורבב)" : current.unit;
-
-        const feedbackEl = document.getElementById("quizFeedbackLabel");
-        feedbackEl.textContent = "בחרו את התרגום המתאים בעברית";
-        feedbackEl.className = "text-sm font-bold text-slate-600 text-center sm:text-right";
-
-        // Build 3 random Hebrew distractors
-        const allHebrewSet = new Set();
-        for (let i = 0; i < VOCABULARY.length; i++) {
-          const h = VOCABULARY[i].he.trim();
-          if (h !== current.he.trim()) {
-            allHebrewSet.add(h);
-          }
-        }
-
-        const distractors = shuffleArray(Array.from(allHebrewSet)).slice(0, 3);
-        const options = shuffleArray([
-          { text: current.he, correct: true },
-          { text: distractors[0], correct: false },
-          { text: distractors[1], correct: false },
-          { text: distractors[2], correct: false }
-        ]);
-
-        const choicesGrid = document.getElementById("quizChoicesGrid");
-        choicesGrid.innerHTML = "";
-
-        for (let i = 0; i < options.length; i++) {
-          const opt = options[i];
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className =
-            "w-full py-3.5 px-4 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-teal-50/70 hover:border-teal-300 text-slate-800 font-bold text-sm sm:text-base transition text-center cursor-pointer";
-          btn.textContent = opt.text;
-
-          btn.addEventListener("click", function () {
-            if (state.quizAnswered) return;
-            state.quizAnswered = true;
-
-            const allChoiceBtns = choicesGrid.querySelectorAll("button");
-            for (let j = 0; j < allChoiceBtns.length; j++) {
-              const b = allChoiceBtns[j];
-              b.disabled = true;
-              if (options[j].correct) {
-                b.className =
-                  "w-full py-3.5 px-4 rounded-2xl border-2 border-emerald-500 bg-emerald-50 text-emerald-900 font-extrabold text-sm sm:text-base text-center";
-              } else if (b === btn && !opt.correct) {
-                b.className =
-                  "w-full py-3.5 px-4 rounded-2xl border-2 border-rose-400 bg-rose-50 text-rose-900 font-bold text-sm sm:text-base text-center";
-              } else {
-                b.className =
-                  "w-full py-3.5 px-4 rounded-2xl border-2 border-slate-100 bg-slate-50/60 text-slate-400 font-medium text-sm sm:text-base text-center";
-              }
-            }
-
-            if (opt.correct) {
-              feedbackEl.textContent = "✓ מצוין! תשובה נכונה";
-              feedbackEl.className =
-                "text-sm font-extrabold text-emerald-700 text-center sm:text-right";
-            } else {
-              feedbackEl.textContent = "התרגום הנכון: " + current.he;
-              feedbackEl.className =
-                "text-sm font-extrabold text-rose-700 text-center sm:text-right";
-            }
-          });
-
-          choicesGrid.appendChild(btn);
-        }
-      }
-
-      /**
-       * Render Searchable Vocabulary Table
-       */
-      function renderVocabularyTable() {
-        const tbody = document.getElementById("vocabTableBody");
-        const searchVal = document.getElementById("vocabSearchInput").value.trim().toLowerCase();
-        const pool = getFilteredVocabulary();
-
-        const filtered = searchVal
-          ? pool.filter(function (item) {
-              return (
-                item.ar.toLowerCase().indexOf(searchVal) !== -1 ||
-                item.he.toLowerCase().indexOf(searchVal) !== -1
-              );
-            })
-          : pool;
-
-        document.getElementById("listSummaryText").textContent =
-          "מציג " + filtered.length + " מילים";
-        tbody.innerHTML = "";
-
-        if (filtered.length === 0) {
-          const emptyRow = document.createElement("tr");
-          emptyRow.innerHTML =
-            '<td colspan="3" class="py-8 text-center text-sm text-slate-500">לא נמצאו מילים התואמות לחיפוש.</td>';
-          tbody.appendChild(emptyRow);
-          return;
-        }
-
-        for (let i = 0; i < filtered.length; i++) {
-          const item = filtered[i];
-          const tr = document.createElement("tr");
-          tr.className = "hover:bg-slate-50 transition";
-          tr.innerHTML =
-            '<td class="py-3 px-3 sm:px-4 font-arabic text-2xl sm:text-3xl font-bold text-slate-900">' +
-            escapeHtml(item.ar) +
-            "</td>" +
-            '<td class="py-3 px-3 sm:px-4 font-semibold text-slate-800">' +
-            escapeHtml(item.he) +
-            "</td>" +
-            '<td class="py-3 px-3 sm:px-4 text-xs text-slate-500 hidden md:table-cell">' +
-            escapeHtml(item.unit) +
-            "</td>";
-          tbody.appendChild(tr);
-        }
-      }
-
-      /**
-       * Switch Active Top Tab
-       */
-      function switchTab(tabName) {
-        state.activeTab = tabName;
-
-        const tabMap = {
-          memory: document.getElementById("tabBtnMemory"),
-          quiz: document.getElementById("tabBtnQuiz"),
-          list: document.getElementById("tabBtnList")
-        };
-
-        const viewMap = {
-          memory: document.getElementById("viewMemory"),
-          quiz: document.getElementById("viewQuiz"),
-          list: document.getElementById("viewList")
-        };
-
-        const keys = ["memory", "quiz", "list"];
-        for (let i = 0; i < keys.length; i++) {
-          const k = keys[i];
-          if (k === tabName) {
-            tabMap[k].className =
-              "px-3 sm:px-4 py-2.5 rounded-lg text-xs sm:text-sm font-extrabold transition bg-white text-teal-800 shadow-xs cursor-pointer";
-            viewMap[k].classList.remove("hidden");
-          } else {
-            tabMap[k].className =
-              "px-3 sm:px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900 cursor-pointer";
-            viewMap[k].classList.add("hidden");
-          }
-        }
-
-        const isMemory = tabName === "memory";
-        document.getElementById("pairButtonsGroup").style.display = isMemory ? "" : "none";
-        document.getElementById("memoryControlsFooter").style.display = isMemory ? "" : "none";
-
-        if (tabName === "memory") {
-          startNewMemoryRound();
-        } else if (tabName === "quiz") {
-          startQuizMode();
         } else {
-          renderVocabularyTable();
+          a.classList.add('wrong');
+          b.classList.add('wrong');
+          memPendingReset = true;
+          memResetTimer = setTimeout(() => {
+            a.classList.remove('flipped', 'wrong');
+            b.classList.remove('flipped', 'wrong');
+            memFlipped = [];
+            memPendingReset = false;
+            memResetTimer = null;
+          }, 900);
+        }
+      }
+    }
+
+    memPeekBtn.addEventListener('click', () => {
+      if (memIsPeeking || memMatched === memTotal) return;
+      clearMemReset();
+      memIsPeeking = true;
+      memPeekBtn.disabled = true;
+
+      const cards = memGridEl.querySelectorAll('.mem-card:not(.matched)');
+      cards.forEach(c => c.classList.add('peeking'));
+
+      memPeekTimer = setTimeout(() => {
+        cards.forEach(c => c.classList.remove('peeking'));
+        memIsPeeking = false;
+        memPeekBtn.disabled = false;
+        memPeekTimer = null;
+      }, 2000);
+    });
+
+    document.querySelectorAll('#mem-pairs-group .pill-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#mem-pairs-group .pill-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        memPairsCount = Number(btn.dataset.pairs);
+        startMemoryGame();
+      });
+    });
+
+    memUnitEl.addEventListener('change', startMemoryGame);
+    document.getElementById('mem-restart-btn').addEventListener('click', startMemoryGame);
+    document.getElementById('mem-win-restart').addEventListener('click', startMemoryGame);
+
+    // =========================================================================
+    // 6. AL-TAARIF GAME (أَل הידיעה)
+    // =========================================================================
+    const alTypeSelect = document.getElementById('al-type-select');
+    const alCountSelect = document.getElementById('al-count-select');
+    const alShowTrans = document.getElementById('al-show-trans');
+    const alIdxEl = document.getElementById('al-idx');
+    const alTotalEl = document.getElementById('al-total');
+    const alScoreEl = document.getElementById('al-score');
+    const alProgressEl = document.getElementById('al-progress');
+    const alBadgeSrc = document.getElementById('al-badge-source');
+    const alBadgeType = document.getElementById('al-badge-type');
+    const alPromptEl = document.getElementById('al-prompt');
+    const alTransEl = document.getElementById('al-translation');
+    const alOptionsEl = document.getElementById('al-options');
+    const alFeedbackEl = document.getElementById('al-feedback');
+    const alNextBtn = document.getElementById('al-next-btn');
+    const alCardEl = document.getElementById('al-card');
+    const alDoneBanner = document.getElementById('al-done-banner');
+    const alDoneText = document.getElementById('al-done-text');
+
+    let alSource = 'all';
+    let alQueue = [];
+    let alCurrent = 0;
+    let alScore = 0;
+    let alAnswered = false;
+
+    const TYPE_LABELS = {
+      start: 'תחילת משפט / מילה',
+      mid: 'אמצע משפט',
+      double: '2 מילות יידוע'
+    };
+
+    function generateAlOptions(item) {
+      const t = item.t;
+      const flipPos = p => (p === 'start' ? 'mid' : 'start');
+      const flipMode = m => (m === 'moon' ? 'sun' : 'moon');
+
+      function render(cfg) {
+        let html = item.tpl;
+        let plain = item.tpl;
+        cfg.forEach((c, idx) => {
+          const target = t[idx];
+          const w = buildAlWord(c.pos, c.mode, target.f, target.v, target.r);
+          plain = plain.replace('{' + idx + '}', w);
+          html = html.replace('{' + idx + '}', '<span class="opt-hl">' + w + '</span>');
+        });
+        return { html, plain };
+      }
+
+      const correctCfg = t.map(x => ({ pos: x.pos, mode: x.mode }));
+      const correctBuilt = render(correctCfg);
+      const seen = new Set([correctBuilt.plain]);
+      const options = [{ html: correctBuilt.html, plain: correctBuilt.plain, isCorrect: true }];
+
+      function tryAdd(cfg) {
+        if (options.length >= 3) return;
+        const b = render(cfg);
+        if (!seen.has(b.plain)) {
+          seen.add(b.plain);
+          options.push({ html: b.html, plain: b.plain, isCorrect: false });
         }
       }
 
-      /**
-       * Copy Shareable Link
-       */
-      let toastTimeout = null;
-      function showToastMessage(msg) {
-        const toast = document.getElementById("toastBanner");
-        toast.textContent = msg;
-        toast.classList.remove("opacity-0");
-        toast.classList.add("opacity-100");
-        if (toastTimeout !== null) {
-          clearTimeout(toastTimeout);
-        }
-        toastTimeout = setTimeout(function () {
-          toast.classList.remove("opacity-100");
-          toast.classList.add("opacity-0");
-        }, 3000);
-      }
-
-      function handleShareLink() {
-        const tempInput = document.createElement("input");
-        tempInput.value = window.location.href;
-        document.body.appendChild(tempInput);
-        tempInput.select();
-        tempInput.setSelectionRange(0, 99999);
-        try {
-          document.execCommand("copy");
-          showToastMessage("הקישור הועתק! אפשר לשלוח לחברים בוואטסאפ או במייל.");
-        } catch (err) {
-          showToastMessage("העתיקו את כתובת הדף משורת הכתובת כדי לשתף.");
-        }
-        document.body.removeChild(tempInput);
-      }
-
-      /**
-       * Safe HTML Escaping
-       */
-      function escapeHtml(str) {
-        return String(str)
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;")
-          .replace(/"/g, "&quot;")
-          .replace(/'/g, "&#39;");
-      }
-
-      /**
-       * Populate Unit Dropdown
-       */
-      function populateUnitSelect() {
-        const select = document.getElementById("unitFilterSelect");
-        select.innerHTML = "";
-
-        const allOpt = document.createElement("option");
-        allOpt.value = "all";
-        allOpt.textContent = "כל היחידות (מעורבב) – " + VOCABULARY.length + " מילים";
-        select.appendChild(allOpt);
-
-        for (let i = 0; i < UNITS.length; i++) {
-          const unitName = UNITS[i];
-          const count = VOCABULARY.filter(function (w) {
-            return w.unit === unitName;
-          }).length;
-          const opt = document.createElement("option");
-          opt.value = unitName;
-          opt.textContent = unitName + " (" + count + ")";
-          select.appendChild(opt);
-        }
-      }
-
-      /**
-       * Main Initialization (Attaches all event listeners cleanly)
-       */
-      function initApp() {
-        populateUnitSelect();
-
-        // Default to 6 pairs on narrow phones for ideal ergonomics, 8 pairs on iPad/Desktop
-        if (window.innerWidth < 600) {
-          state.pairCount = 6;
-        }
-        updatePairButtonsUI();
-
-        // Top Tabs
-        document.getElementById("tabBtnMemory").addEventListener("click", function () {
-          switchTab("memory");
-        });
-        document.getElementById("tabBtnQuiz").addEventListener("click", function () {
-          switchTab("quiz");
-        });
-        document.getElementById("tabBtnList").addEventListener("click", function () {
-          switchTab("list");
-        });
-
-        // Share Link
-        document.getElementById("shareLinkBtn").addEventListener("click", handleShareLink);
-
-        // Unit Filter Dropdown
-        document.getElementById("unitFilterSelect").addEventListener("change", function (e) {
-          state.selectedUnit = e.target.value;
-          if (state.activeTab === "memory") {
-            startNewMemoryRound();
-          } else if (state.activeTab === "quiz") {
-            startQuizMode();
-          } else {
-            renderVocabularyTable();
-          }
-        });
-
-        // Pair Count Buttons
-        const pairBtns = document.querySelectorAll(".pair-count-btn");
-        for (let i = 0; i < pairBtns.length; i++) {
-          pairBtns[i].addEventListener("click", function (e) {
-            const selected = parseInt(e.currentTarget.dataset.pairs, 10);
-            if (!isNaN(selected)) {
-              state.pairCount = selected;
-              updatePairButtonsUI();
-              startNewMemoryRound();
-            }
-          });
-        }
-
-        // Memory Controls: New Round & Peek
-        document.getElementById("shuffleRoundBtn").addEventListener("click", startNewMemoryRound);
-        document.getElementById("playAgainBtn").addEventListener("click", startNewMemoryRound);
-        document.getElementById("peekBoardBtn").addEventListener("click", peekMemoryBoard);
-
-        // Delegated Click Listener on Memory Grid (Fast, reliable on every touch & mouse click)
-        document.getElementById("memoryGrid").addEventListener("click", function (e) {
-          const cardBtn = e.target.closest("button[data-card-index]");
-          if (!cardBtn) return;
-          const idx = parseInt(cardBtn.dataset.cardIndex, 10);
-          if (!isNaN(idx)) {
-            onMemoryCardTap(idx);
-          }
-        });
-
-        // Quiz Controls
-        document.getElementById("quizNextWordBtn").addEventListener("click", function () {
-          state.quizIndex += 1;
-          renderQuizCard();
-        });
-        document.getElementById("quizReshuffleBtn").addEventListener("click", startQuizMode);
-
-        // Vocabulary Search Input
-        document.getElementById("vocabSearchInput").addEventListener("input", renderVocabularyTable);
-
-        // Launch Initial Randomized Round
-        startNewMemoryRound();
-      }
-
-      if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", initApp);
+      if (t.length === 1) {
+        // Error 1: Wrong sentence position (أَ ↔ ٱ)
+        tryAdd([{ pos: flipPos(t[0].pos), mode: t[0].mode }]);
+        // Error 2: Wrong moon/sun (لْ ↔ ل + ّ)
+        tryAdd([{ pos: t[0].pos, mode: flipMode(t[0].mode) }]);
       } else {
-        initApp();
+        // Double target: flip position on 2nd word, then flip moon/sun on 1st word
+        tryAdd(correctCfg.map((c, i) => (i === 1 ? { ...c, pos: flipPos(c.pos) } : { ...c })));
+        tryAdd(correctCfg.map((c, i) => (i === 0 ? { ...c, mode: flipMode(c.mode) } : { ...c })));
+        tryAdd(correctCfg.map(c => ({ pos: flipPos(c.pos), mode: c.mode })));
+        tryAdd(correctCfg.map(c => ({ pos: c.pos, mode: flipMode(c.mode) })));
+        tryAdd(correctCfg.map(c => ({ pos: flipPos(c.pos), mode: flipMode(c.mode) })));
       }
-    })();
+
+      return shuffle(options);
+    }
+
+    function renderAlPromptHtml(item) {
+      let html = item.tpl;
+      item.t.forEach((x, idx) => {
+        const unvowelledAl = 'ال' + x.f + x.v + x.r;
+        html = html.replace('{' + idx + '}', '<span class="al-target">' + unvowelledAl + '</span>');
+      });
+      return html;
+    }
+
+    function buildAlExplanationHtml(item) {
+      const lines = item.t.map(x => {
+        const w = buildAlWord(x.pos, x.mode, x.f, x.v, x.r);
+        const posDesc = x.pos === 'start'
+          ? 'בתחילת משפט/מילה ← <span class="arabic">أَ</span> (נשמעת)'
+          : 'באמצע משפט ← <span class="arabic">ٱ</span> (ווסלה, לא נשמעת)';
+        const modeDesc = x.mode === 'moon'
+          ? `אות ירחית (<span class="arabic">${x.f}</span>) ← <span class="arabic">لْ</span> נשמעת עם סוכון`
+          : `אות שמשית (<span class="arabic">${x.f}</span>) ← <span class="arabic">ل</span> שותקת + שדה (<span class="arabic">ّ</span>) על האות`;
+        return `<li><strong class="arabic">${w}</strong>: ${posDesc} | ${modeDesc}.</li>`;
+      });
+      return '<ul>' + lines.join('') + '</ul>';
+    }
+
+    function startAlGame() {
+      let filtered = AL_ITEMS.filter(item => {
+        const srcOk = alSource === 'all' || item.src === alSource;
+        const typeOk = alTypeSelect.value === 'all' || item.type === alTypeSelect.value;
+        return srcOk && typeOk;
+      });
+
+      filtered = shuffle(filtered);
+      const countVal = alCountSelect.value;
+      if (countVal !== 'all') {
+        filtered = filtered.slice(0, Number(countVal));
+      }
+
+      alQueue = filtered;
+      alCurrent = 0;
+      alScore = 0;
+      alAnswered = false;
+
+      alScoreEl.textContent = '0';
+      alDoneBanner.classList.remove('show');
+      alCardEl.style.display = 'block';
+
+      if (alQueue.length === 0) {
+        alTotalEl.textContent = '0';
+        alIdxEl.textContent = '0';
+        alPromptEl.textContent = 'אין שאלות בסינון הזה';
+        alOptionsEl.innerHTML = '';
+        alFeedbackEl.classList.remove('show');
+        alNextBtn.style.display = 'none';
+        return;
+      }
+
+      renderAlQuestion();
+    }
+
+    function renderAlQuestion() {
+      const item = alQueue[alCurrent];
+      alAnswered = false;
+      alIdxEl.textContent = String(alCurrent + 1);
+      alTotalEl.textContent = String(alQueue.length);
+      alProgressEl.style.width = ((alCurrent / alQueue.length) * 100) + '%';
+
+      alBadgeSrc.textContent = item.src === 'deck' ? 'מהמצגת' : 'מהחוברת';
+      alBadgeType.textContent = TYPE_LABELS[item.type];
+      alPromptEl.innerHTML = renderAlPromptHtml(item);
+      alTransEl.textContent = alShowTrans.checked ? `תרגום: ${item.he}` : '';
+      alTransEl.style.display = alShowTrans.checked ? 'block' : 'none';
+
+      alFeedbackEl.className = 'feedback-box';
+      alFeedbackEl.innerHTML = '';
+      alNextBtn.style.display = 'none';
+
+      const opts = generateAlOptions(item);
+      alOptionsEl.innerHTML = '';
+
+      opts.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'opt-btn al-opt';
+        btn.innerHTML = opt.html;
+        btn.dataset.correct = opt.isCorrect ? '1' : '0';
+
+        btn.addEventListener('click', () => {
+          if (alAnswered) return;
+          alAnswered = true;
+
+          const allBtns = alOptionsEl.querySelectorAll('.opt-btn');
+          allBtns.forEach(b => {
+            b.disabled = true;
+            if (b.dataset.correct === '1') b.classList.add('correct');
+          });
+
+          if (opt.isCorrect) {
+            alScore += 1;
+            alScoreEl.textContent = String(alScore);
+            alFeedbackEl.className = 'feedback-box show ok';
+            alFeedbackEl.innerHTML = `<strong>מדויק! ✓</strong> (${item.he})` + buildAlExplanationHtml(item);
+          } else {
+            btn.classList.add('wrong');
+            alFeedbackEl.className = 'feedback-box show err';
+            alFeedbackEl.innerHTML = `<strong>לא מדויק — שימו לב לכלל:</strong> (${item.he})` + buildAlExplanationHtml(item);
+          }
+
+          alNextBtn.textContent = alCurrent + 1 < alQueue.length ? 'לשאלה הבאה ←' : 'לסיכום הסבב ←';
+          alNextBtn.style.display = 'inline-flex';
+        });
+
+        alOptionsEl.appendChild(btn);
+      });
+    }
+
+    alNextBtn.addEventListener('click', () => {
+      if (alCurrent + 1 < alQueue.length) {
+        alCurrent += 1;
+        renderAlQuestion();
+      } else {
+        alProgressEl.style.width = '100%';
+        alCardEl.style.display = 'none';
+        alDoneText.textContent = `עניתם נכון על ${alScore} מתוך ${alQueue.length} שאלות.`;
+        alDoneBanner.classList.add('show');
+      }
+    });
+
+    alShowTrans.addEventListener('change', () => {
+      if (alQueue[alCurrent]) {
+        alTransEl.textContent = alShowTrans.checked ? `תרגום: ${alQueue[alCurrent].he}` : '';
+        alTransEl.style.display = alShowTrans.checked ? 'block' : 'none';
+      }
+    });
+
+    document.querySelectorAll('#al-source-group .pill-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#al-source-group .pill-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        alSource = btn.dataset.source;
+        startAlGame();
+      });
+    });
+
+    alTypeSelect.addEventListener('change', startAlGame);
+    alCountSelect.addEventListener('change', startAlGame);
+    document.getElementById('al-restart-btn').addEventListener('click', startAlGame);
+    document.getElementById('al-done-restart').addEventListener('click', startAlGame);
+
+    // =========================================================================
+    // 7. QUICK QUIZ (ערבית -> עברית)
+    // =========================================================================
+    const quizUnitEl = document.getElementById('quiz-unit');
+    const quizCountEl = document.getElementById('quiz-count');
+    const quizIdxEl = document.getElementById('quiz-idx');
+    const quizTotalEl = document.getElementById('quiz-total');
+    const quizScoreEl = document.getElementById('quiz-score');
+    const quizProgressEl = document.getElementById('quiz-progress');
+    const quizBadgeEl = document.getElementById('quiz-badge-unit');
+    const quizPromptEl = document.getElementById('quiz-prompt');
+    const quizOptionsEl = document.getElementById('quiz-options');
+    const quizFeedbackEl = document.getElementById('quiz-feedback');
+    const quizNextBtn = document.getElementById('quiz-next-btn');
+    const quizCardEl = document.getElementById('quiz-card');
+    const quizDoneBanner = document.getElementById('quiz-done-banner');
+    const quizDoneText = document.getElementById('quiz-done-text');
+
+    populateUnitSelect(quizUnitEl);
+
+    let quizQueue = [];
+    let quizCurrent = 0;
+    let quizScore = 0;
+    let quizAnswered = false;
+
+    function startQuiz() {
+      const pool = shuffle(getUnitWords(quizUnitEl.value, true));
+      const countVal = quizCountEl.value;
+      quizQueue = countVal === 'all' ? pool : pool.slice(0, Number(countVal));
+      quizCurrent = 0;
+      quizScore = 0;
+      quizAnswered = false;
+
+      quizScoreEl.textContent = '0';
+      quizDoneBanner.classList.remove('show');
+      quizCardEl.style.display = 'block';
+      renderQuizQuestion();
+    }
+
+    function renderQuizQuestion() {
+      const word = quizQueue[quizCurrent];
+      quizAnswered = false;
+      quizIdxEl.textContent = String(quizCurrent + 1);
+      quizTotalEl.textContent = String(quizQueue.length);
+      quizProgressEl.style.width = ((quizCurrent / quizQueue.length) * 100) + '%';
+
+      quizBadgeEl.textContent = UNIT_SHORT[word.unit] || '';
+      quizPromptEl.textContent = word.ar;
+      quizFeedbackEl.className = 'feedback-box';
+      quizFeedbackEl.innerHTML = '';
+      quizNextBtn.style.display = 'none';
+
+      // Build 3 unique Hebrew distractors
+      const distractors = [];
+      const seenHe = new Set([word.he]);
+      const candidates = shuffle(getUnitWords(quizUnitEl.value === 'all' ? 'all' : quizUnitEl.value, true));
+      for (const c of candidates) {
+        if (!seenHe.has(c.he)) {
+          seenHe.add(c.he);
+          distractors.push(c.he);
+          if (distractors.length === 3) break;
+        }
+      }
+      if (distractors.length < 3) {
+        for (const c of shuffle(VOCAB)) {
+          if (!seenHe.has(c.he)) {
+            seenHe.add(c.he);
+            distractors.push(c.he);
+            if (distractors.length === 3) break;
+          }
+        }
+      }
+
+      const opts = shuffle([{ text: word.he, correct: true }, ...distractors.map(t => ({ text: t, correct: false }))]);
+      quizOptionsEl.innerHTML = '';
+
+      opts.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'opt-btn';
+        btn.textContent = opt.text;
+        btn.dataset.correct = opt.correct ? '1' : '0';
+
+        btn.addEventListener('click', () => {
+          if (quizAnswered) return;
+          quizAnswered = true;
+
+          quizOptionsEl.querySelectorAll('.opt-btn').forEach(b => {
+            b.disabled = true;
+            if (b.dataset.correct === '1') b.classList.add('correct');
+          });
+
+          if (opt.correct) {
+            quizScore += 1;
+            quizScoreEl.textContent = String(quizScore);
+            quizFeedbackEl.className = 'feedback-box show ok';
+            quizFeedbackEl.innerHTML = `<strong>נכון מאוד! ✓</strong> <span class="arabic">${word.ar}</span> = ${word.he}`;
+          } else {
+            btn.classList.add('wrong');
+            quizFeedbackEl.className = 'feedback-box show err';
+            quizFeedbackEl.innerHTML = `<strong>לא בדיוק.</strong> התרגום הנכון של <span class="arabic">${word.ar}</span> הוא: <strong>${word.he}</strong>`;
+          }
+
+          quizNextBtn.textContent = quizCurrent + 1 < quizQueue.length ? 'לשאלה הבאה ←' : 'לסיכום הסבב ←';
+          quizNextBtn.style.display = 'inline-flex';
+        });
+
+        quizOptionsEl.appendChild(btn);
+      });
+    }
+
+    quizNextBtn.addEventListener('click', () => {
+      if (quizCurrent + 1 < quizQueue.length) {
+        quizCurrent += 1;
+        renderQuizQuestion();
+      } else {
+        quizProgressEl.style.width = '100%';
+        quizCardEl.style.display = 'none';
+        quizDoneText.textContent = `עניתם נכון על ${quizScore} מתוך ${quizQueue.length} מילים.`;
+        quizDoneBanner.classList.add('show');
+      }
+    });
+
+    quizUnitEl.addEventListener('change', startQuiz);
+    quizCountEl.addEventListener('change', startQuiz);
+    document.getElementById('quiz-restart-btn').addEventListener('click', startQuiz);
+    document.getElementById('quiz-done-restart').addEventListener('click', startQuiz);
+
+    // =========================================================================
+    // 8. GLOSSARY (SEARCHABLE)
+    // =========================================================================
+    const glossarySearchEl = document.getElementById('glossary-search');
+    const glossaryUnitEl = document.getElementById('glossary-unit');
+    const glossaryListEl = document.getElementById('glossary-list');
+    const glossaryCountEl = document.getElementById('glossary-count');
+
+    populateUnitSelect(glossaryUnitEl);
+
+    function renderGlossary() {
+      const q = glossarySearchEl.value.trim();
+      const qNorm = stripDiacritics(q);
+      const unit = glossaryUnitEl.value;
+
+      const list = VOCAB.filter(w => {
+        if (unit !== 'all' && w.unit !== unit) return false;
+        if (!q) return true;
+        return w.he.toLowerCase().includes(q.toLowerCase()) || stripDiacritics(w.ar).includes(qNorm);
+      });
+
+      glossaryCountEl.textContent = `${list.length} מילים`;
+      glossaryListEl.innerHTML = '';
+
+      if (list.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-msg';
+        empty.textContent = 'לא נמצאו מילים תואמות לחיפוש.';
+        glossaryListEl.appendChild(empty);
+        return;
+      }
+
+      list.forEach(w => {
+        const row = document.createElement('div');
+        row.className = 'glossary-item';
+
+        const ar = document.createElement('div');
+        ar.className = 'glossary-ar';
+        ar.textContent = w.ar;
+
+        const he = document.createElement('div');
+        he.className = 'glossary-he';
+        he.textContent = w.he;
+
+        const u = document.createElement('span');
+        u.className = 'glossary-unit';
+        u.textContent = UNIT_SHORT[w.unit] || '';
+
+        row.appendChild(ar);
+        row.appendChild(he);
+        row.appendChild(u);
+        glossaryListEl.appendChild(row);
+      });
+    }
+
+    glossarySearchEl.addEventListener('input', renderGlossary);
+    glossaryUnitEl.addEventListener('change', renderGlossary);
+
+    // =========================================================================
+    // INIT
+    // =========================================================================
+    startMemoryGame();
+    startAlGame();
+    startQuiz();
+    renderGlossary();
   </script>
 </body>
 </html>
