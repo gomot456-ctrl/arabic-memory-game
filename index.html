@@ -58,62 +58,33 @@
       min-height: 100vh;
     }
 
-    .arabic {
-      font-family: 'Noto Naskh Arabic', 'Amiri', serif;
-      direction: rtl;
-      unicode-bidi: isolate;
-      line-height: 2;
-      font-weight: 600;
-    }
-
+    .arabic { font-family: 'Noto Naskh Arabic', 'Amiri', serif; direction: rtl; unicode-bidi: isolate; line-height: 2; font-weight: 600; }
     .suf-hl { color: var(--gold-bright); }
+    .container { max-width: 1060px; margin: 0 auto; padding: 16px 14px 130px; }
 
-    .container {
-      max-width: 1060px;
-      margin: 0 auto;
-      padding: 16px 14px 130px;
+    .app-error-banner {
+      display: none;
+      margin-bottom: 14px;
+      padding: 13px 16px;
+      border-radius: 12px;
+      background: var(--danger-bg);
+      color: #7f1d1d;
+      border: 1px solid #fca5a5;
+      border-right: 5px solid var(--danger);
+      font-size: 0.94rem;
+      line-height: 1.55;
+      white-space: pre-wrap;
     }
+    .app-error-banner.show { display: block; }
 
-    .app-header {
-      text-align: center;
-      padding: 10px 10px 16px;
-    }
+    .app-header { text-align: center; padding: 10px 10px 16px; }
+    .app-header h1 { margin: 0 0 6px; font-size: clamp(1.38rem, 4vw, 1.98rem); font-weight: 800; }
+    .app-header p { margin: 0; color: var(--text-muted); font-size: clamp(0.86rem, 2.1vw, 0.96rem); }
 
-    .app-header h1 {
-      margin: 0 0 6px;
-      font-size: clamp(1.38rem, 4vw, 1.98rem);
-      font-weight: 800;
-    }
-
-    .app-header p {
-      margin: 0;
-      color: var(--text-muted);
-      font-size: clamp(0.86rem, 2.1vw, 0.96rem);
-    }
-
-    /* Navigation */
     .nav-shell { display: flex; flex-direction: column; gap: 9px; margin-bottom: 18px; }
-
-    .nav-group {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 8px;
-      box-shadow: var(--shadow-sm);
-    }
-
-    .nav-group-label {
-      font-size: 0.75rem;
-      font-weight: 800;
-      color: var(--text-muted);
-      padding: 0 6px 5px;
-    }
-
-    .tabs {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(126px, 1fr));
-      gap: 6px;
-    }
+    .nav-group { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; box-shadow: var(--shadow-sm); }
+    .nav-group-label { font-size: 0.75rem; font-weight: 800; color: var(--text-muted); padding: 0 6px 5px; }
+    .tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(126px, 1fr)); gap: 6px; }
 
     .tab-btn {
       border: 1px solid transparent;
@@ -129,41 +100,19 @@
       line-height: 1.25;
       text-align: center;
     }
-
     .tab-btn:hover { background: var(--surface-soft); color: var(--text); }
     .tab-btn.active { background: var(--primary); color: #fff; }
-    .tab-btn.active[data-tab="al"],
-    .tab-btn.active[data-tab="al-guide"] { background: var(--indigo); }
-    .tab-btn.active[data-tab="poss"],
-    .tab-btn.active[data-tab="poss-guide"] { background: var(--poss); }
+    .tab-btn.active[data-tab="al"], .tab-btn.active[data-tab="al-guide"] { background: var(--indigo); }
+    .tab-btn.active[data-tab="poss"], .tab-btn.active[data-tab="poss-guide"] { background: var(--poss); }
     .tab-btn.active[data-tab="sent-trans"] { background: var(--sent); }
     .tab-btn.active[data-tab="sent-morph"] { background: var(--morph); }
-    .tab-btn.active[data-tab="verb-conj"],
-    .tab-btn.active[data-tab="verb-binyan"],
-    .tab-btn.active[data-tab="verb-guide"],
-    .tab-btn.active[data-tab="binyan-list"] { background: var(--verb); }
+    .tab-btn.active[data-tab="verb-conj"], .tab-btn.active[data-tab="verb-binyan"], .tab-btn.active[data-tab="verb-guide"], .tab-btn.active[data-tab="binyan-list"] { background: var(--verb); }
 
     .panel { display: none; }
     .panel.active { display: block; }
 
-    /* Controls & Cards */
-    .controls-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px;
-      box-shadow: var(--shadow-sm);
-      margin-bottom: 16px;
-    }
-
-    .controls-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px 14px;
-      align-items: center;
-      justify-content: space-between;
-    }
-
+    .controls-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow-sm); margin-bottom: 16px; }
+    .controls-row { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; justify-content: space-between; }
     .control-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .control-label { font-size: 0.87rem; font-weight: 700; color: var(--text-muted); }
 
@@ -178,46 +127,17 @@
       outline: none;
       max-width: 100%;
     }
-
-    select:focus, input[type="search"]:focus {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14);
-    }
+    select { min-width: 110px; }
+    select:focus, input[type="search"]:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14); }
 
     .pill-group { display: flex; flex-wrap: wrap; gap: 6px; }
-
-    .pill-btn {
-      font-family: inherit;
-      font-size: 0.84rem;
-      font-weight: 600;
-      padding: 7px 12px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: #fff;
-      color: var(--text);
-      cursor: pointer;
-    }
-
+    .pill-btn { font-family: inherit; font-size: 0.84rem; font-weight: 600; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--border); background: #fff; color: var(--text); cursor: pointer; }
     .pill-btn:hover { background: var(--surface-soft); }
     .pill-btn.active { background: var(--primary-light); color: var(--primary-dark); border-color: var(--primary); }
     .pill-btn.indigo.active { background: var(--indigo-light); color: var(--indigo-dark); border-color: var(--indigo); }
     .pill-btn.poss.active { background: var(--poss-light); color: var(--poss-dark); border-color: var(--poss); }
 
-    .btn {
-      font-family: inherit;
-      font-size: 0.91rem;
-      font-weight: 700;
-      padding: 9px 15px;
-      border-radius: 10px;
-      border: 1px solid transparent;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      user-select: none;
-    }
-
+    .btn { font-family: inherit; font-size: 0.91rem; font-weight: 700; padding: 9px 15px; border-radius: 10px; border: 1px solid transparent; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; user-select: none; }
     .btn:active { transform: scale(0.97); }
     .btn-primary { background: var(--primary); color: #fff; }
     .btn-primary:hover { background: var(--primary-dark); }
@@ -235,31 +155,10 @@
     .btn-outline:hover { background: var(--surface-soft); }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
-    .stats-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 14px;
-      font-size: 0.91rem;
-      color: var(--text-muted);
-      font-weight: 600;
-    }
-
+    .stats-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 14px; font-size: 0.91rem; color: var(--text-muted); font-weight: 600; }
     .stat-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .stat-chip { background: var(--surface); border: 1px solid var(--border); padding: 6px 12px; border-radius: 999px; color: var(--text); font-weight: 700; font-size: 0.86rem; }
 
-    .stat-chip {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      padding: 6px 12px;
-      border-radius: 999px;
-      color: var(--text);
-      font-weight: 700;
-      font-size: 0.86rem;
-    }
-
-    /* Memory Board */
     .memory-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
     @media (max-width: 680px) { .memory-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } }
     @media (min-width: 900px) {
@@ -268,25 +167,7 @@
       .memory-grid.cols-12 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
     }
 
-    .mem-card {
-      position: relative;
-      min-height: 96px;
-      border-radius: 14px;
-      border: 2px solid #cbd5e1;
-      background: linear-gradient(145deg, #0f766e, #115e59);
-      color: #fff;
-      cursor: pointer;
-      padding: 10px 8px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      box-shadow: var(--shadow-sm);
-      user-select: none;
-      font-family: inherit;
-    }
-
+    .mem-card { position: relative; min-height: 96px; border-radius: 14px; border: 2px solid #cbd5e1; background: linear-gradient(145deg, #0f766e, #115e59); color: #fff; cursor: pointer; padding: 10px 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; box-shadow: var(--shadow-sm); user-select: none; font-family: inherit; }
     .mem-card:hover:not(.flipped):not(.matched) { transform: translateY(-2px); border-color: #0d9488; }
     .mem-card .card-back-mark { font-size: 1.55rem; opacity: 0.9; font-weight: 700; }
     .mem-card .card-back-sub { font-size: 0.72rem; opacity: 0.8; margin-top: 2px; }
@@ -300,31 +181,12 @@
     .mem-card.matched { background: var(--success-bg); border-color: var(--success); cursor: default; }
     .mem-card.wrong { background: var(--danger-bg); border-color: var(--danger); }
 
-    /* Banners & Quiz Card */
-    .banner {
-      display: none;
-      margin-top: 16px;
-      background: var(--success-bg);
-      border: 1px solid #86efac;
-      border-radius: var(--radius);
-      padding: 18px;
-      text-align: center;
-      color: #14532d;
-    }
-
+    .banner { display: none; margin-top: 16px; background: var(--success-bg); border: 1px solid #86efac; border-radius: var(--radius); padding: 18px; text-align: center; color: #14532d; }
     .banner.show { display: block; }
     .banner h3 { margin: 0 0 6px; font-size: 1.2rem; }
     .banner p { margin: 0 0 12px; font-size: 0.96rem; }
 
-    .game-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 20px 16px;
-      box-shadow: var(--shadow-md);
-      text-align: center;
-    }
-
+    .game-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 16px; box-shadow: var(--shadow-md); text-align: center; }
     .progress-track { height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-bottom: 14px; }
     .progress-fill { height: 100%; width: 0%; background: var(--primary); border-radius: 999px; transition: width 0.25s ease; }
     .progress-fill.indigo { background: var(--indigo); }
@@ -342,83 +204,24 @@
     .badge.amber { background: var(--amber-light); color: var(--amber); }
     .badge.verb { background: var(--verb-light); color: var(--verb-dark); }
 
-    .prompt-word {
-      font-family: 'Noto Naskh Arabic', 'Amiri', serif;
-      font-size: clamp(1.68rem, 5vw, 2.5rem);
-      line-height: 2.05;
-      font-weight: 700;
-      color: #0f172a;
-      margin: 6px 0 8px;
-      padding: 12px 14px;
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      direction: rtl;
-    }
-
-    .prompt-he {
-      font-family: 'Heebo', sans-serif;
-      font-size: clamp(1.5rem, 4.5vw, 2.2rem);
-      line-height: 1.4;
-      font-weight: 800;
-      color: var(--verb-dark);
-      margin: 6px 0 8px;
-      padding: 18px 14px;
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      border-radius: 14px;
-    }
-
+    .prompt-word { font-family: 'Noto Naskh Arabic', 'Amiri', serif; font-size: clamp(1.68rem, 5vw, 2.5rem); line-height: 2.05; font-weight: 700; color: #0f172a; margin: 6px 0 8px; padding: 12px 14px; background: #f8fafc; border: 1px solid var(--border); border-radius: 14px; direction: rtl; }
+    .prompt-he { font-family: 'Heebo', sans-serif; font-size: clamp(1.5rem, 4.5vw, 2.2rem); line-height: 1.4; font-weight: 800; color: var(--verb-dark); margin: 6px 0 8px; padding: 18px 14px; background: #f8fafc; border: 1px solid var(--border); border-radius: 14px; }
     .prompt-he.poss-he { color: var(--poss-dark); }
-    .morph-instruction {
-      display: inline-block;
-      margin: 2px 0 8px;
-      padding: 7px 14px;
-      border-radius: 10px;
-      background: var(--morph-light);
-      color: var(--morph-dark);
-      font-weight: 800;
-      font-size: 1rem;
-      border: 1px solid #d8b4fe;
-    }
-
+    .morph-instruction { display: inline-block; margin: 2px 0 8px; padding: 7px 14px; border-radius: 10px; background: var(--morph-light); color: var(--morph-dark); font-weight: 800; font-size: 1rem; border: 1px solid #d8b4fe; }
     .al-target { display: inline-block; padding: 0 8px; margin: 0 2px; border-radius: 10px; background: var(--amber-light); color: #78350f; border-bottom: 3px solid #d97706; }
     .prompt-sub { color: var(--text-muted); font-size: 0.95rem; font-weight: 600; margin-bottom: 14px; }
 
-    /* Options */
     .options-list { display: grid; grid-template-columns: 1fr; gap: 10px; max-width: 720px; margin: 0 auto; }
     .options-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-width: 720px; margin: 0 auto; }
     @media (max-width: 560px) { .options-grid-2 { grid-template-columns: 1fr; } }
 
-    .opt-btn {
-      font-family: inherit;
-      font-size: 1rem;
-      font-weight: 600;
-      padding: 14px 16px;
-      border-radius: 12px;
-      border: 2px solid var(--border);
-      background: #fff;
-      color: var(--text);
-      cursor: pointer;
-      text-align: center;
-      width: 100%;
-    }
-
+    .opt-btn { font-family: inherit; font-size: 1rem; font-weight: 600; padding: 14px 16px; border-radius: 12px; border: 2px solid var(--border); background: #fff; color: var(--text); cursor: pointer; text-align: center; width: 100%; }
     .opt-btn:hover:not(:disabled) { border-color: var(--primary); background: var(--primary-light); }
-    .opt-btn.al-opt, .opt-btn.ar-opt {
-      font-family: 'Noto Naskh Arabic', 'Amiri', serif;
-      font-size: clamp(1.26rem, 3.8vw, 1.72rem);
-      line-height: 2;
-      font-weight: 600;
-      padding: 10px 14px;
-      direction: rtl;
-    }
-
+    .opt-btn.al-opt, .opt-btn.ar-opt { font-family: 'Noto Naskh Arabic', 'Amiri', serif; font-size: clamp(1.26rem, 3.8vw, 1.72rem); line-height: 2; font-weight: 600; padding: 10px 14px; direction: rtl; }
     .opt-btn.al-opt:hover:not(:disabled) { border-color: var(--indigo); background: var(--indigo-light); }
     .opt-btn.poss-opt:hover:not(:disabled) { border-color: var(--poss); background: var(--poss-light); }
     .opt-btn.morph-opt:hover:not(:disabled) { border-color: var(--morph); background: var(--morph-light); }
     .opt-btn.ar-opt:hover:not(:disabled) { border-color: var(--verb); background: var(--verb-light); }
-
     .opt-hl { display: inline-block; padding: 0 5px; border-radius: 6px; background: rgba(67, 56, 202, 0.08); }
     .opt-btn.correct { background: var(--success-bg) !important; border-color: var(--success) !important; color: #14532d !important; }
     .opt-btn.correct .opt-hl { background: rgba(21, 128, 61, 0.14); }
@@ -426,127 +229,37 @@
     .opt-btn.wrong .opt-hl { background: rgba(185, 28, 28, 0.12); }
     .opt-btn:disabled { cursor: default; }
 
-    /* Sentence Builder (Hebrew Word Bank) */
-    .answer-zone {
-      min-height: 70px;
-      background: #f8fafc;
-      border: 2px dashed #93c5fd;
-      border-radius: 14px;
-      padding: 12px;
-      margin: 12px auto;
-      max-width: 760px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      justify-content: center;
-    }
-
+    .answer-zone { min-height: 70px; background: #f8fafc; border: 2px dashed #93c5fd; border-radius: 14px; padding: 12px; margin: 12px auto; max-width: 760px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; }
     .answer-zone.ok { border-color: var(--success); border-style: solid; background: var(--success-bg); }
     .answer-zone.err { border-color: var(--danger); border-style: solid; background: var(--danger-bg); }
-
     .answer-placeholder { color: #94a3b8; font-weight: 600; font-size: 0.94rem; }
-
-    .bank-zone {
-      max-width: 760px;
-      margin: 14px auto 16px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      justify-content: center;
-    }
-
-    .word-chip {
-      font-family: inherit;
-      font-size: clamp(0.95rem, 2.5vw, 1.05rem);
-      font-weight: 700;
-      padding: 9px 14px;
-      border-radius: 11px;
-      border: 2px solid var(--border);
-      background: #fff;
-      color: var(--text);
-      cursor: pointer;
-      user-select: none;
-      box-shadow: var(--shadow-sm);
-    }
-
+    .bank-zone { max-width: 760px; margin: 14px auto 16px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+    .word-chip { font-family: inherit; font-size: clamp(0.95rem, 2.5vw, 1.05rem); font-weight: 700; padding: 9px 14px; border-radius: 11px; border: 2px solid var(--border); background: #fff; color: var(--text); cursor: pointer; user-select: none; box-shadow: var(--shadow-sm); }
     .word-chip:hover:not(:disabled) { border-color: var(--sent); background: var(--sent-light); }
     .word-chip.selected { background: var(--sent-light); border-color: var(--sent); color: var(--sent-dark); }
     .word-chip.used { opacity: 0.3; pointer-events: none; box-shadow: none; }
     .word-chip:disabled { cursor: default; }
-
     .builder-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 8px; }
 
-    .feedback-box {
-      display: none;
-      max-width: 720px;
-      margin: 14px auto 0;
-      padding: 12px 16px;
-      border-radius: 12px;
-      text-align: right;
-      font-size: 0.94rem;
-      line-height: 1.6;
-    }
-
+    .feedback-box { display: none; max-width: 720px; margin: 14px auto 0; padding: 12px 16px; border-radius: 12px; text-align: right; font-size: 0.94rem; line-height: 1.6; }
     .feedback-box.show { display: block; }
     .feedback-box.ok { background: var(--success-bg); color: #14532d; border: 1px solid #86efac; }
     .feedback-box.err { background: var(--danger-bg); color: #7f1d1d; border: 1px solid #fca5a5; }
     .feedback-box ul { margin: 6px 0 0; padding-right: 18px; }
     .next-wrap { margin-top: 14px; }
 
-    /* Collapsible Quick Reminder inside games */
-    .rules-details {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      margin-bottom: 14px;
-      box-shadow: var(--shadow-sm);
-      overflow: hidden;
-    }
-
-    .rules-details summary {
-      cursor: pointer;
-      padding: 11px 16px;
-      font-weight: 800;
-      color: var(--indigo-dark);
-      background: var(--indigo-light);
-      list-style: none;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      user-select: none;
-      font-size: 0.93rem;
-    }
-
+    .rules-details { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 14px; box-shadow: var(--shadow-sm); overflow: hidden; }
+    .rules-details summary { cursor: pointer; padding: 11px 16px; font-weight: 800; color: var(--indigo-dark); background: var(--indigo-light); list-style: none; display: flex; align-items: center; justify-content: space-between; user-select: none; font-size: 0.93rem; }
     .rules-details.poss-rules summary { color: var(--poss-dark); background: var(--poss-light); }
     .rules-details summary::-webkit-details-marker { display: none; }
     .rules-body { padding: 14px 16px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     @media (max-width: 680px) { .rules-body { grid-template-columns: 1fr; } }
 
-    /* Guide Cards & Tables */
-    .guide-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 18px 16px;
-      box-shadow: var(--shadow-sm);
-      margin-bottom: 16px;
-    }
-
+    .guide-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 16px; box-shadow: var(--shadow-sm); margin-bottom: 16px; }
     .guide-card h2 { margin: 0 0 8px; font-size: 1.25rem; color: var(--verb-dark); }
     .guide-card.al-theme h2 { color: var(--indigo-dark); }
     .guide-card.poss-theme h2 { color: var(--poss-dark); }
-
-    .golden-rule {
-      background: var(--amber-light);
-      border: 1px solid #fcd34d;
-      border-right: 5px solid var(--gold-bright);
-      border-radius: 12px;
-      padding: 12px 14px;
-      margin: 12px 0 14px;
-      font-size: 0.95rem;
-      color: #78350f;
-    }
+    .golden-rule { background: var(--amber-light); border: 1px solid #fcd34d; border-right: 5px solid var(--gold-bright); border-radius: 12px; padding: 12px 14px; margin: 12px 0 14px; font-size: 0.95rem; color: #78350f; }
 
     .rule-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; font-size: 0.92rem; }
     .rule-box h4 { margin: 0 0 6px; font-size: 0.98rem; }
@@ -574,7 +287,6 @@
     @media (max-width: 640px) { .tip-grid { grid-template-columns: 1fr; } }
     .tip-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 11px 14px; font-size: 0.91rem; }
 
-    /* Binyanim Cards */
     .section-heading { margin: 20px 0 10px; font-size: 1.15rem; font-weight: 800; color: var(--verb-dark); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
     .binyan-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     @media (max-width: 720px) { .binyan-grid { grid-template-columns: 1fr; } }
@@ -592,7 +304,6 @@
     .mini-conj-item { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 2px 4px; border-bottom: 1px dashed #e2e8f0; }
     .mini-conj-item .ar-mini { font-family: 'Noto Naskh Arabic', 'Amiri', serif; font-size: 1.24rem; font-weight: 700; color: #0f172a; line-height: 1.6; direction: rtl; }
 
-    /* Lists */
     .glossary-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow-sm); }
     .glossary-item { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: center; padding: 10px 14px; border-bottom: 1px solid #edf2f7; }
     .verb-list-item { display: grid; grid-template-columns: 1.1fr 1.2fr auto auto; gap: 10px; align-items: center; padding: 10px 14px; border-bottom: 1px solid #edf2f7; }
@@ -609,7 +320,6 @@
     }
     .empty-msg { text-align: center; padding: 28px 14px; color: var(--text-muted); font-weight: 600; }
 
-    /* Non-blocking Floating Explanation Card */
     .hint-card {
       position: fixed;
       bottom: 16px;
@@ -628,7 +338,6 @@
       pointer-events: none;
       transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease;
     }
-
     .hint-card.show { opacity: 1; visibility: visible; pointer-events: auto; transform: translateX(-50%) translateY(0); }
     .hint-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
     .hint-card-title { font-weight: 800; font-size: 0.96rem; color: #7f1d1d; }
@@ -642,6 +351,8 @@
 </head>
 <body>
   <div class="container">
+    <div id="app-error-banner" class="app-error-banner" role="alert"></div>
+
     <header class="app-header">
       <h1>תרגול ערבית – אוצר מילים, דקדוק, משפטים והפועל בעבר</h1>
       <p>מותאם למחשב, iPad וטלפון · סדר רנדומלי בכל כניסה · כרטיסיית הסבר צפה בכל טעות בלי לעצור את המשחק</p>
@@ -678,7 +389,7 @@
       </div>
     </nav>
 
-    <!-- TAB: MEMORY -->
+    <!-- MEMORY -->
     <section id="panel-memory" class="panel active">
       <div class="controls-card">
         <div class="controls-row">
@@ -699,29 +410,19 @@
         </div>
       </div>
       <div class="stats-bar">
-        <div class="stat-chips">
-          <span class="stat-chip">זוגות שנמצאו: <span id="mem-matched">0</span> / <span id="mem-total">8</span></span>
-          <span class="stat-chip">מהלכים: <span id="mem-moves">0</span></span>
-        </div>
+        <div class="stat-chips"><span class="stat-chip">זוגות שנמצאו: <span id="mem-matched">0</span> / <span id="mem-total">8</span></span><span class="stat-chip">מהלכים: <span id="mem-moves">0</span></span></div>
         <span>התאימו כל מילה בערבית לתרגום שלה בעברית</span>
       </div>
       <div id="memory-grid" class="memory-grid cols-8"></div>
-      <div id="mem-win-banner" class="banner">
-        <h3>כל הכבוד! סיימתם את הסיבוב 🎉</h3>
-        <p id="mem-win-text"></p>
-        <button type="button" class="btn btn-primary" id="mem-win-restart">סיבוב חדש עם מילים מעורבבות</button>
-      </div>
+      <div id="mem-win-banner" class="banner"><h3>כל הכבוד! סיימתם את הסיבוב 🎉</h3><p id="mem-win-text"></p><button type="button" class="btn btn-primary" id="mem-win-restart">סיבוב חדש עם מילים מעורבבות</button></div>
     </section>
 
-    <!-- TAB: QUICK QUIZ -->
+    <!-- QUICK QUIZ -->
     <section id="panel-quiz" class="panel">
       <div class="controls-card">
         <div class="controls-row">
           <div class="control-group"><label class="control-label" for="quiz-unit">יחידה:</label><select id="quiz-unit"></select></div>
-          <div class="control-group">
-            <label class="control-label" for="quiz-count">שאלות:</label>
-            <select id="quiz-count"><option value="10" selected>10</option><option value="15">15</option><option value="20">20</option><option value="all">כל היחידה</option></select>
-          </div>
+          <div class="control-group"><label class="control-label" for="quiz-count">שאלות:</label><select id="quiz-count"><option value="10" selected>10</option><option value="15">15</option><option value="20">20</option><option value="all">כל היחידה</option></select></div>
           <button type="button" class="btn btn-primary" id="quiz-restart-btn">🔀 סבב חדש</button>
         </div>
       </div>
@@ -740,7 +441,7 @@
       <div id="quiz-done-banner" class="banner"><h3>סיימתם את התרגול המהיר! 🎯</h3><p id="quiz-done-text"></p><button type="button" class="btn btn-primary" id="quiz-done-restart">סבב חדש (ערבוב)</button></div>
     </section>
 
-    <!-- TAB: GLOSSARY -->
+    <!-- GLOSSARY -->
     <section id="panel-glossary" class="panel">
       <div class="controls-card">
         <div class="controls-row">
@@ -752,7 +453,7 @@
       <div class="glossary-wrap" id="glossary-list"></div>
     </section>
 
-    <!-- TAB: AL GAME -->
+    <!-- AL GAME -->
     <section id="panel-al" class="panel">
       <details class="rules-details">
         <summary><span>📘 תזכורת מהירה: כללי <span class="arabic">أَل</span> הידיעה (לחצו לפתיחה)</span><span aria-hidden="true">▾</span></summary>
@@ -771,14 +472,8 @@
               <button type="button" class="pill-btn indigo" data-source="booklet">מהחוברת (37)</button>
             </div>
           </div>
-          <div class="control-group">
-            <span class="control-label">סוג:</span>
-            <select id="al-type-select"><option value="all">הכל</option><option value="start">תחילת משפט / מילה</option><option value="mid">אמצע משפט</option><option value="double">2 מילות יידוע</option></select>
-          </div>
-          <div class="control-group">
-            <span class="control-label">שאלות:</span>
-            <select id="al-count-select"><option value="10" selected>10</option><option value="15">15</option><option value="20">20</option><option value="all">הכל</option></select>
-          </div>
+          <div class="control-group"><span class="control-label">סוג:</span><select id="al-type-select"><option value="all">הכל</option><option value="start">תחילת משפט / מילה</option><option value="mid">אמצע משפט</option><option value="double">2 מילות יידוע</option></select></div>
+          <div class="control-group"><span class="control-label">שאלות:</span><select id="al-count-select"><option value="10" selected>10</option><option value="15">15</option><option value="20">20</option><option value="all">הכל</option></select></div>
           <button type="button" class="btn btn-indigo" id="al-restart-btn">🔀 סבב חדש</button>
         </div>
       </div>
@@ -798,43 +493,28 @@
       <div id="al-done-banner" class="banner"><h3>סיימתם את סבב היידוע! 🌟</h3><p id="al-done-text"></p><button type="button" class="btn btn-indigo" id="al-done-restart">סבב חדש (ערבוב)</button></div>
     </section>
 
-    <!-- TAB: AL GUIDE (NEW DEDICATED EXPLANATION PAGE) -->
+    <!-- AL GUIDE -->
     <section id="panel-al-guide" class="panel">
       <div class="guide-card al-theme">
         <h2>הסבר מלא: אליף-לאם הידיעה (<span class="arabic">أَل ٱلتَّعْرِيف</span>)</h2>
         <p style="margin:0;">כדי ליידע שם עצם בערבית ("ה-בית", "ה-מלך"), מוסיפים בתחילתו <span class="arabic">ال</span>. הניקוד של ה-<span class="arabic">ال</span> נקבע לפי <strong>שני כללים נפרדים</strong>: מיקום המילה במשפט, וסוג האות הראשונה במילה (ירחית או שמשית).</p>
-
         <div class="golden-rule">
           <strong>שני השלבים לניקוד נכון של <span class="arabic">ال</span>:</strong><br/>
           1. <strong>איפה המילה עומדת?</strong> בתחילת משפט/מילה בודדת ← <span class="arabic">أَ</span> (נשמעת). באמצע משפט (אחרי מילה אחרת) ← <span class="arabic">ٱ</span> (ווסלה – לא נשמעת).<br/>
           2. <strong>מהי האות הראשונה שאחרי <span class="arabic">ال</span>?</strong> ירחית ← שמים סוכון (<span class="arabic">لْ</span>). שמשית ← ה-<span class="arabic">ل</span> בלי ניקוד (שותקת), ושמים שַׁדָּה (<span class="arabic">ّ</span>) על האות שאחריה.
         </div>
-
         <div class="rules-body" style="padding:0 0 14px;">
-          <div class="rule-box">
-            <h4>🌙 אותיות ירחיות — <span class="arabic">لْ</span> נשמעת (14)</h4>
-            <div class="letters-line" id="alg-moon-letters"></div>
-            <div class="rule-note">לפני אות ירחית מוסיפים סוכון על הלאם: <span class="arabic">أَلْبَيْت</span> · <span class="arabic">هَرَبَ ٱلْكَلْب</span>.</div>
-          </div>
-          <div class="rule-box">
-            <h4>☀️ אותיות שמשיות — <span class="arabic">ل</span> שותקת (14)</h4>
-            <div class="letters-line" id="alg-sun-letters"></div>
-            <div class="rule-note">לפני אות שמשית לא מנקדים את הלאם ומוסיפים שדה (<span class="arabic">ّ</span>) לאות שאחריה: <span class="arabic">أَلنَّهْر</span> · <span class="arabic">زَارَ ٱلدَّار</span>.</div>
-          </div>
+          <div class="rule-box"><h4>🌙 אותיות ירחיות — <span class="arabic">لْ</span> נשמעת (14)</h4><div class="letters-line" id="alg-moon-letters"></div><div class="rule-note">לפני אות ירחית מוסיפים סוכון על הלאם: <span class="arabic">أَلْبَيْت</span> · <span class="arabic">هَرَبَ ٱلْكَلْب</span>.</div></div>
+          <div class="rule-box"><h4>☀️ אותיות שמשיות — <span class="arabic">ل</span> שותקת (14)</h4><div class="letters-line" id="alg-sun-letters"></div><div class="rule-note">לפני אות שמשית לא מנקדים את הלאם ומוסיפים שדה (<span class="arabic">ّ</span>) לאות שאחריה: <span class="arabic">أَلنَّهْر</span> · <span class="arabic">زَارَ ٱلدَّار</span>.</div></div>
         </div>
-
         <div class="controls-row" style="margin-bottom:8px;">
-          <div class="control-group">
-            <label class="control-label" for="alg-word-select">בדקו מילה לדוגמה:</label>
-            <select id="alg-word-select"></select>
-          </div>
+          <div class="control-group"><label class="control-label" for="alg-word-select">בדקו מילה לדוגמה:</label><select id="alg-word-select"></select></div>
           <span class="stat-chip" id="alg-preview-rule"></span>
         </div>
         <div class="al-preview-grid">
           <div class="al-preview-box"><div class="lbl">בתחילת משפט / מילה בודדת (<span class="arabic">أَ</span>)</div><div class="big-ar" id="alg-preview-start"></div></div>
           <div class="al-preview-box"><div class="lbl">באמצע משפט (<span class="arabic">ٱ</span> – ווסלה)</div><div class="big-ar" id="alg-preview-mid"></div></div>
         </div>
-
         <div class="controls-row" style="margin:14px 0 10px;">
           <strong style="color:var(--indigo-dark);">טבלת דוגמאות מהמצגת ומהחוברת:</strong>
           <div class="pill-group" id="alg-filter-group">
@@ -843,16 +523,11 @@
             <button type="button" class="pill-btn indigo" data-mode="sun">שמשיות בלבד</button>
           </div>
         </div>
-        <div class="conj-table-wrap">
-          <table class="conj-table indigo-tbl">
-            <thead><tr><th>מילה</th><th>תרגום</th><th>סוג האות</th><th>תחילת משפט</th><th>אמצע משפט</th></tr></thead>
-            <tbody id="alg-examples-tbody"></tbody>
-          </table>
-        </div>
+        <div class="conj-table-wrap"><table class="conj-table indigo-tbl"><thead><tr><th>מילה</th><th>תרגום</th><th>סוג האות</th><th>תחילת משפט</th><th>אמצע משפט</th></tr></thead><tbody id="alg-examples-tbody"></tbody></table></div>
       </div>
     </section>
 
-    <!-- TAB: POSSESSIVES GAME -->
+    <!-- POSSESSIVES GAME -->
     <section id="panel-poss" class="panel">
       <details class="rules-details poss-rules">
         <summary><span>📘 תזכורת מהירה: כינויי שייכות (לחצו לפתיחה)</span><span aria-hidden="true">▾</span></summary>
@@ -871,10 +546,7 @@
               <button type="button" class="pill-btn poss" data-gender="f">נקבה בלבד (ة ← ت)</button>
             </div>
           </div>
-          <div class="control-group">
-            <span class="control-label">שאלות:</span>
-            <select id="poss-count"><option value="10" selected>10</option><option value="15">15</option><option value="20">20</option><option value="30">30</option></select>
-          </div>
+          <div class="control-group"><span class="control-label">שאלות:</span><select id="poss-count"><option value="10" selected>10</option><option value="15">15</option><option value="20">20</option><option value="30">30</option></select></div>
           <button type="button" class="btn btn-poss" id="poss-restart-btn">🔀 סבב חדש</button>
         </div>
       </div>
@@ -894,64 +566,34 @@
       <div id="poss-done-banner" class="banner"><h3>כל הכבוד! סיימתם את סבב כינויי השייכות 🎉</h3><p id="poss-done-text"></p><button type="button" class="btn btn-poss" id="poss-done-restart">סבב חדש (ערבוב)</button></div>
     </section>
 
-    <!-- TAB: POSSESSIVES GUIDE (NEW DEDICATED EXPLANATION PAGE) -->
+    <!-- POSSESSIVES GUIDE -->
     <section id="panel-poss-guide" class="panel">
       <div class="guide-card poss-theme">
         <h2>הסבר מלא: כינויי קניין ושייכות (<span class="arabic">ضَمَائِر ٱلْمِلْكِيَّة</span>)</h2>
-        <p style="margin:0;">בערבית, כמו בעברית, מחברים סיומת ישירות לסוף שם העצם במקום להשתמש במילה "של" (כמו <em>ספרי</em>, <em>ביתו</em>, <em>שכנתם</em>). הטבלה כאן מרכזת את כל 10 הסיומות בזכר ובנקבה (ללא הזוגי).</p>
-
+        <p style="margin:0;">בערבית, כמו בעברית, מחברים סיומת ישירות לסוף שם העצם במקום להשתמש במילה "של". הטבלה מרכזת את כל 10 הסיומות בזכר ובנקבה (ללא הזוגי).</p>
         <div class="golden-rule">
           <strong>שני כללי זהב לשייכות:</strong><br/>
           1. <strong>אין להוסיף <span class="arabic">ال</span>!</strong> שם עצם עם כינוי קניין הוא כבר מיודע — כותבים <span class="arabic">كِتَابِي</span> ולא <span class="arabic">ٱلْكِتَابِي</span>.<br/>
-          2. <strong>בנקבה: <span class="arabic">ة</span> הופכת ל-<span class="arabic">ت</span></strong> לפני הסיומת (כמו ה׳ שהופכת ל-ת׳ בעברית): <span class="arabic">مَدْرَسَة + ـِي ← مَدْرَسَتِي</span>.
+          2. <strong>בנקבה: <span class="arabic">ة</span> הופכת ל-<span class="arabic">ت</span></strong> לפני הסיומת: <span class="arabic">مَدْرَسَة + ـِي ← مَدْرَسَتِي</span>.
         </div>
-
         <div class="controls-row" style="margin-bottom:12px;">
-          <div class="control-group">
-            <label class="control-label" for="poss-guide-noun-select">בחרו שם עצם להטיה מלאה:</label>
-            <select id="poss-guide-noun-select"></select>
-          </div>
+          <div class="control-group"><label class="control-label" for="poss-guide-noun-select">בחרו שם עצם להטיה מלאה:</label><select id="poss-guide-noun-select"></select></div>
           <span class="stat-chip" id="poss-guide-meta"></span>
         </div>
-
-        <div class="conj-table-wrap">
-          <table class="conj-table poss-tbl">
-            <thead>
-              <tr>
-                <th>הכינוי בעברית</th>
-                <th>הסיומת</th>
-                <th id="poss-guide-col">كِتَاب</th>
-                <th>תרגום</th>
-              </tr>
-            </thead>
-            <tbody id="poss-guide-tbody"></tbody>
-          </table>
-        </div>
-
+        <div class="conj-table-wrap"><table class="conj-table poss-tbl"><thead><tr><th>הכינוי בעברית</th><th>הסיומת</th><th id="poss-guide-col">كِتَاب</th><th>תרגום</th></tr></thead><tbody id="poss-guide-tbody"></tbody></table></div>
         <div class="tip-grid">
-          <div class="tip-box"><strong>⚠️ טעות נפוצה 1:</strong> הוספת <span class="arabic">ال</span> לשם עם סיומת. אם אומרים "הספר שלו", בערבית זה <span class="arabic">كِتَابُهُ</span> בלבד.</div>
+          <div class="tip-box"><strong>⚠️ טעות נפוצה 1:</strong> הוספת <span class="arabic">ال</span> לשם עם סיומת. "הספר שלו" = <span class="arabic">كِتَابُهُ</span> בלבד.</div>
           <div class="tip-box"><strong>⚠️ טעות נפוצה 2:</strong> השארת תא מרבוטה (<span class="arabic">ة</span>) באמצע המילה. תמיד מחליפים ל-<span class="arabic">ت</span>: <span class="arabic">صَحِيفَة ← صَحِيفَتُهَا</span>.</div>
         </div>
       </div>
     </section>
 
-    <!-- TAB: SENTENCE TRANSLATION (HEBREW WORD BANK) -->
+    <!-- SENTENCE TRANSLATION -->
     <section id="panel-sent-trans" class="panel">
       <div class="controls-card">
         <div class="controls-row">
-          <div class="control-group">
-            <label class="control-label" for="st-cat">נושא:</label>
-            <select id="st-cat">
-              <option value="all">הכל (מעורבב)</option>
-              <option value="diplomacy">פוליטיקה ודיפלומטיה</option>
-              <option value="school">בית ספר ולימודים</option>
-              <option value="daily">יומיום וזמנים</option>
-            </select>
-          </div>
-          <div class="control-group">
-            <label class="control-label" for="st-count">משפטים:</label>
-            <select id="st-count"><option value="5">5</option><option value="10" selected>10</option><option value="15">15</option><option value="20">20</option><option value="all">הכל</option></select>
-          </div>
+          <div class="control-group"><label class="control-label" for="st-cat">נושא:</label><select id="st-cat"><option value="all">הכל (מעורבב)</option><option value="diplomacy">פוליטיקה ודיפלומטיה</option><option value="school">בית ספר ולימודים</option><option value="daily">יומיום וזמנים</option></select></div>
+          <div class="control-group"><label class="control-label" for="st-count">משפטים:</label><select id="st-count"><option value="5">5</option><option value="10" selected>10</option><option value="15">15</option><option value="20">20</option><option value="all">הכל</option></select></div>
           <button type="button" class="btn btn-sent" id="st-restart-btn">🔀 סבב חדש</button>
         </div>
       </div>
@@ -964,36 +606,21 @@
         <div class="prompt-meta"><span class="badge sent" id="st-badge-cat"></span><span class="badge amber" id="st-badge-lvl">הרכיבו תרגום מבנק המילים</span></div>
         <div class="prompt-word" id="st-prompt"></div>
         <div class="prompt-sub" id="st-hint-line" style="display:none;"></div>
-
-        <div class="answer-zone" id="st-answer-zone"><span class="answer-placeholder">לחצו על מילים למטה כדי להרכיב את התרגום בעברית (לחיצה על מילה כאן תחזיר אותה למטה)</span></div>
+        <div class="answer-zone" id="st-answer-zone"><span class="answer-placeholder">לחצו על מילים למטה כדי להרכיב את התרגום בעברית</span></div>
         <div class="bank-zone" id="st-bank-zone"></div>
-
-        <div class="builder-actions">
-          <button type="button" class="btn btn-sent" id="st-check-btn">✓ בדיקה</button>
-          <button type="button" class="btn btn-outline" id="st-clear-btn">↺ נקה</button>
-        </div>
+        <div class="builder-actions"><button type="button" class="btn btn-sent" id="st-check-btn">✓ בדיקה</button><button type="button" class="btn btn-outline" id="st-clear-btn">↺ נקה</button></div>
         <div class="feedback-box" id="st-feedback"></div>
         <div class="next-wrap"><button type="button" class="btn btn-sent" id="st-next-btn" style="display:none;">למשפט הבא ←</button></div>
       </div>
       <div id="st-done-banner" class="banner"><h3>כל הכבוד! סיימתם את סבב תרגום המשפטים 🎉</h3><p id="st-done-text"></p><button type="button" class="btn btn-sent" id="st-done-restart">סבב חדש (ערבוב)</button></div>
     </section>
 
-    <!-- TAB: GENDER & PERSON CONVERSION -->
+    <!-- SENTENCE MORPH -->
     <section id="panel-sent-morph" class="panel">
       <div class="controls-card">
         <div class="controls-row">
-          <div class="control-group">
-            <label class="control-label" for="sm-type">סוג המרה:</label>
-            <select id="sm-type">
-              <option value="all">הכל (מין + גוף מעורבב)</option>
-              <option value="gender">שינוי מין (זכר ↔ נקבה)</option>
-              <option value="person">שינוי גוף / מספר (הוא/היא/הם/הן/אנחנו/אתם/אתן)</option>
-            </select>
-          </div>
-          <div class="control-group">
-            <label class="control-label" for="sm-count">שאלות:</label>
-            <select id="sm-count"><option value="10" selected>10</option><option value="15">15</option><option value="20">20</option><option value="all">הכל</option></select>
-          </div>
+          <div class="control-group"><label class="control-label" for="sm-type">סוג המרה:</label><select id="sm-type"><option value="all">הכל (מין + גוף מעורבב)</option><option value="gender">שינוי מין (זכר ↔ נקבה)</option><option value="person">שינוי גוף / מספר (הוא/היא/הם/הן/אנחנו/אתם/אתן)</option></select></div>
+          <div class="control-group"><label class="control-label" for="sm-count">שאלות:</label><select id="sm-count"><option value="10" selected>10</option><option value="15">15</option><option value="20">20</option><option value="all">הכל</option></select></div>
           <button type="button" class="btn btn-morph" id="sm-restart-btn">🔀 סבב חדש</button>
         </div>
       </div>
@@ -1014,19 +641,11 @@
       <div id="sm-done-banner" class="banner"><h3>מצוין! סיימתם את תרגול שינוי המין והגוף 🌟</h3><p id="sm-done-text"></p><button type="button" class="btn btn-morph" id="sm-done-restart">סבב חדש (ערבוב)</button></div>
     </section>
 
-    <!-- TAB: VERB CONJUGATION -->
+    <!-- VERB CONJUGATION -->
     <section id="panel-verb-conj" class="panel">
       <div class="controls-card">
         <div class="controls-row">
-          <div class="control-group">
-            <label class="control-label" for="vc-source">מאגר פעלים:</label>
-            <select id="vc-source">
-              <option value="all">כל הפעלים (מעורבב)</option><option value="course">מהמצגת והחוברת בלבד</option>
-              <option value="1">בניין فَعَلَ (I)</option><option value="2">בניין فَعَّلَ (II)</option><option value="3">בניין فَاعَلَ (III)</option>
-              <option value="4">בניין أَفْعَلَ (IV)</option><option value="5">בניין تَفَعَّلَ (V)</option><option value="6">בניין تَفَاعَلَ (VI)</option>
-              <option value="7">בניין إِنْفَعَلَ (VII)</option><option value="8">בניין إِفْتَعَلَ (VIII)</option><option value="10">בניין إِسْتَفْعَلَ (X)</option>
-            </select>
-          </div>
+          <div class="control-group"><label class="control-label" for="vc-source">מאגר פעלים:</label><select id="vc-source"><option value="all">כל הפעלים (מעורבב)</option><option value="course">מהמצגת והחוברת בלבד</option><option value="1">בניין فَعَلَ (I)</option><option value="2">בניין فَعَّلَ (II)</option><option value="3">בניין فَاعَلَ (III)</option><option value="4">בניין أَفْعَلَ (IV)</option><option value="5">בניין تَفَعَّلَ (V)</option><option value="6">בניין تَفَاعَلَ (VI)</option><option value="7">בניין إِنْفَعَلَ (VII)</option><option value="8">בניין إِفْتَعَلَ (VIII)</option><option value="10">בניין إِسْتَفْعَلَ (X)</option></select></div>
           <div class="control-group"><label class="control-label" for="vc-count">שאלות:</label><select id="vc-count"><option value="10" selected>10</option><option value="15">15</option><option value="20">20</option><option value="30">30</option></select></div>
           <button type="button" class="btn btn-verb" id="vc-restart-btn">🔀 סבב חדש</button>
         </div>
@@ -1047,7 +666,7 @@
       <div id="vc-done-banner" class="banner"><h3>כל הכבוד! סיימתם את תרגול ההטיות בעבר 🎉</h3><p id="vc-done-text"></p><button type="button" class="btn btn-verb" id="vc-done-restart">סבב חדש (ערבוב)</button></div>
     </section>
 
-    <!-- TAB: IDENTIFY BINYAN -->
+    <!-- IDENTIFY BINYAN -->
     <section id="panel-verb-binyan" class="panel">
       <div class="controls-card">
         <div class="controls-row">
@@ -1073,7 +692,7 @@
       <div id="vb-done-banner" class="banner"><h3>מצוין! סיימתם את זיהוי הבניינים בעבר 🌟</h3><p id="vb-done-text"></p><button type="button" class="btn btn-verb" id="vb-done-restart">סבב חדש (ערבוב)</button></div>
     </section>
 
-    <!-- TAB: VERB GUIDE -->
+    <!-- VERB GUIDE -->
     <section id="panel-verb-guide" class="panel">
       <div class="guide-card">
         <h2>הטיית הפועל בעבר (<span class="arabic">ٱلْفِعْل ٱلْماضي</span>)</h2>
@@ -1083,16 +702,11 @@
           <div class="control-group"><label class="control-label" for="guide-verb-select">בחרו פועל להצגה בטבלה:</label><select id="guide-verb-select"></select></div>
           <span class="stat-chip" id="guide-verb-meta"></span>
         </div>
-        <div class="conj-table-wrap">
-          <table class="conj-table">
-            <thead><tr><th>כינוי הגוף</th><th>בעברית</th><th>הסיומת</th><th id="guide-verb-col">كَتَبَ</th><th>משמעות</th></tr></thead>
-            <tbody id="guide-table-body"></tbody>
-          </table>
-        </div>
+        <div class="conj-table-wrap"><table class="conj-table"><thead><tr><th>כינוי הגוף</th><th>בעברית</th><th>הסיומת</th><th id="guide-verb-col">كَتَبَ</th><th>משמעות</th></tr></thead><tbody id="guide-table-body"></tbody></table></div>
       </div>
     </section>
 
-    <!-- TAB: BINYANIM LIST -->
+    <!-- BINYANIM LIST -->
     <section id="panel-binyan-list" class="panel">
       <div class="controls-card">
         <div class="controls-row">
@@ -1110,7 +724,7 @@
     <footer>פתוח לשימוש חופשי ולשיתוף · כל המילים, המשפטים והשאלות מתערבבים אקראית בכל כניסה ובכל סבב חדש</footer>
   </div>
 
-  <!-- Non-blocking Floating Explanation Card (used across ALL games) -->
+  <!-- Non-blocking Floating Explanation Card -->
   <div id="hint-card" class="hint-card" role="status" aria-live="polite" aria-hidden="true">
     <div class="hint-card-head">
       <span class="hint-card-title" id="hint-card-title">💡 הסבר קצר</span>
@@ -1119,7 +733,19 @@
     <div class="hint-card-body" id="hint-card-body"></div>
   </div>
 
-  <script src="data.js"></script>
-  <script src="app.js"></script>
+  <script>
+    window.__showAppError = function (msg) {
+      var el = document.getElementById('app-error-banner');
+      if (!el) return;
+      el.textContent = el.textContent ? (el.textContent + '\n' + msg) : msg;
+      el.classList.add('show');
+    };
+    window.addEventListener('error', function (ev) {
+      var src = ev.filename ? (' (' + ev.filename.split('/').pop() + (ev.lineno ? ':' + ev.lineno : '') + ')') : '';
+      window.__showAppError('שגיאת קוד' + src + ': ' + (ev.message || 'שגיאה לא מזוהה'));
+    });
+  </script>
+  <script src="data.js?v=3" onerror="window.__showAppError('הקובץ data.js לא נטען. ודאו שהוא נמצא באותה תיקייה ראשית ובשם data.js באותיות קטנות.')"></script>
+  <script src="app.js?v=3" onerror="window.__showAppError('הקובץ app.js לא נטען. ודאו שהוא נמצא באותה תיקייה ראשית ובשם app.js באותיות קטנות.')"></script>
 </body>
 </html>
