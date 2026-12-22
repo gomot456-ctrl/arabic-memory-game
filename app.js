@@ -1,33 +1,89 @@
 // =========================================================================
-// app.js — לוגיקת המשחקים, דפי ההסבר וכרטיסיית ההסבר הצפה
+// app.js — לוגיקת המשחקים, דפי ההסבר, אבחון שגיאות וכרטיסיית הסבר צפה
 // =========================================================================
-
 (() => {
   'use strict';
 
   const $ = id => document.getElementById(id);
+  const on = (id, ev, fn) => { const el = $(id); if (el) el.addEventListener(ev, fn); };
 
-  // ---------- 0. כרטיסיית הסבר צפה (לא חוסמת) לטעויות בכל המשחקים ----------
-  const hintCardEl = $('hint-card');
-  const hintCardTitleEl = $('hint-card-title');
-  const hintCardBodyEl = $('hint-card-body');
-  const hintCloseBtn = $('hint-close-btn');
+  function reportError(msg) {
+    if (typeof window.__showAppError === 'function') window.__showAppError(msg);
+    else console.error(msg);
+  }
 
+  function runSafe(label, fn) {
+    try { fn(); }
+    catch (err) {
+      reportError(`תקלה בטעינת "${label}": ${err && err.message ? err.message : err}`);
+      console.error(label, err);
+    }
+  }
+
+  // ---------- 0. כרטיסיית הסבר צפה (לא חוסמת) ----------
+  const hintCard = $('hint-card'), hintTitle = $('hint-card-title'), hintBody = $('hint-card-body');
   function showHintCard(title, html) {
-    hintCardTitleEl.textContent = title;
-    hintCardBodyEl.innerHTML = html;
-    hintCardEl.classList.add('show');
-    hintCardEl.setAttribute('aria-hidden', 'false');
+    if (!hintCard) return;
+    hintTitle.textContent = title;
+    hintBody.innerHTML = html;
+    hintCard.classList.add('show');
+    hintCard.setAttribute('aria-hidden', 'false');
   }
-
   function hideHintCard() {
-    hintCardEl.classList.remove('show');
-    hintCardEl.setAttribute('aria-hidden', 'true');
+    if (!hintCard) return;
+    hintCard.classList.remove('show');
+    hintCard.setAttribute('aria-hidden', 'true');
+  }
+  on('hint-close-btn', 'click', hideHintCard);
+
+  // ---------- 1. החלפת לשוניות (פועל גם לפני בדיקת data.js) ----------
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      hideHintCard();
+      const target = btn.dataset.tab;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + target));
+    });
+  });
+
+  // ---------- 2. בדיקת טעינה מלאה של data.js ----------
+  const REQUIRED = [
+    ['UNITS', () => typeof UNITS !== 'undefined'],
+    ['UNIT_SHORT', () => typeof UNIT_SHORT !== 'undefined'],
+    ['VOCAB', () => typeof VOCAB !== 'undefined'],
+    ['FATHA', () => typeof FATHA !== 'undefined'],
+    ['MOON_LETTERS', () => typeof MOON_LETTERS !== 'undefined'],
+    ['SUN_LETTERS', () => typeof SUN_LETTERS !== 'undefined'],
+    ['AL_GUIDE_WORDS', () => typeof AL_GUIDE_WORDS !== 'undefined'],
+    ['AL_ITEMS', () => typeof AL_ITEMS !== 'undefined'],
+    ['buildAlWord', () => typeof buildAlWord === 'function'],
+    ['POSS_SUFFIXES', () => typeof POSS_SUFFIXES !== 'undefined'],
+    ['POSS_NOUNS', () => typeof POSS_NOUNS !== 'undefined'],
+    ['findPoss', () => typeof findPoss === 'function'],
+    ['possPlain', () => typeof possPlain === 'function'],
+    ['possHtml', () => typeof possHtml === 'function'],
+    ['PRONOUNS', () => typeof PRONOUNS !== 'undefined'],
+    ['conjPlain', () => typeof conjPlain === 'function'],
+    ['conjHtml', () => typeof conjHtml === 'function'],
+    ['BINYANIM', () => typeof BINYANIM !== 'undefined'],
+    ['BINYAN_BY_NUM', () => typeof BINYAN_BY_NUM !== 'undefined'],
+    ['ACTIVE_BINYAN_NUMS', () => typeof ACTIVE_BINYAN_NUMS !== 'undefined'],
+    ['VERB_SRC_LABELS', () => typeof VERB_SRC_LABELS !== 'undefined'],
+    ['VERBS', () => typeof VERBS !== 'undefined'],
+    ['SENT_CAT_LABELS', () => typeof SENT_CAT_LABELS !== 'undefined'],
+    ['SENTENCE_TRANS', () => typeof SENTENCE_TRANS !== 'undefined'],
+    ['MORPH_ITEMS', () => typeof MORPH_ITEMS !== 'undefined']
+  ];
+  const missing = REQUIRED.filter(([, ok]) => !ok()).map(([k]) => k);
+  if (missing.length) {
+    reportError(
+      'הקובץ data.js לא נטען במלואו (חסרים: ' + missing.join(', ') + ').\n' +
+      'ודאו ש-data.js ב-GitHub מלא ולא נחתך, ואז בצעו רענון מלא (Cmd+Shift+R או Ctrl+Shift+R).'
+    );
+    return;
   }
 
-  hintCloseBtn.addEventListener('click', hideHintCard);
-
-  // ---------- 1. כלי עזר וניווט ----------
+  // ---------- 3. כלי עזר ----------
   function shuffle(arr) {
     const a = arr.slice();
     for (let i = a.length - 1; i > 0; i--) {
@@ -45,30 +101,33 @@
       .trim();
   }
 
-  function getUnitWords(unitId, dedupe = true) {
+  function getUnitWords(unitId) {
     const raw = unitId === 'all' ? VOCAB : VOCAB.filter(w => w.unit === unitId);
-    if (!dedupe) return raw;
     const seen = new Set();
-    return raw.filter(w => {
-      if (seen.has(w.ar)) return false;
-      seen.add(w.ar);
-      return true;
-    });
+    return raw.filter(w => (seen.has(w.ar) ? false : (seen.add(w.ar), true)));
   }
 
   function populateUnitSelect(el) {
     el.innerHTML = '';
     UNITS.forEach(u => {
-      const opt = document.createElement('option');
-      opt.value = u.id;
-      opt.textContent = u.label;
-      el.appendChild(opt);
+      const o = document.createElement('option');
+      o.value = u.id;
+      o.textContent = u.label;
+      el.appendChild(o);
     });
   }
 
-  function findPronoun(key) {
-    return PRONOUNS.find(p => p.key === key);
+  function bindPills(groupId, onPick) {
+    document.querySelectorAll(`#${groupId} .pill-btn`).forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll(`#${groupId} .pill-btn`).forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        onPick(btn);
+      });
+    });
   }
+
+  function findPronoun(key) { return PRONOUNS.find(p => p.key === key); }
 
   function getFilteredVerbs(val) {
     if (val === 'all') return VERBS;
@@ -76,1330 +135,739 @@
     return VERBS.filter(v => v.b === Number(val));
   }
 
-  document.querySelectorAll('.tab-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      hideHintCard();
-      const target = btn.dataset.tab;
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
-      document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + target));
-    });
-  });
+  function resetFeedback(fbEl, nextBtn) {
+    fbEl.className = 'feedback-box';
+    fbEl.innerHTML = '';
+    if (nextBtn) nextBtn.style.display = 'none';
+  }
 
-  // ---------- 2. משחק זיכרון ----------
-  const memUnitEl = $('mem-unit');
-  const memGridEl = $('memory-grid');
-  const memMatchedEl = $('mem-matched');
-  const memTotalEl = $('mem-total');
-  const memMovesEl = $('mem-moves');
-  const memWinBanner = $('mem-win-banner');
-  const memWinText = $('mem-win-text');
-  const memPeekBtn = $('mem-peek-btn');
+  function finishRound(progressEl, cardEl, bannerEl, textEl, msg) {
+    progressEl.style.width = '100%';
+    cardEl.style.display = 'none';
+    textEl.textContent = msg;
+    bannerEl.classList.add('show');
+  }
 
-  populateUnitSelect(memUnitEl);
-
-  let memPairsCount = 8;
-  let memFlipped = [];
-  let memMatched = 0;
-  let memTotal = 8;
-  let memMoves = 0;
-  let memPendingReset = false;
-  let memResetTimer = null;
-  let memPeekTimer = null;
-  let memIsPeeking = false;
-  let memSelectedWords = [];
+  // ---------- 4. משחק זיכרון ----------
+  const memUnit = $('mem-unit'), memGrid = $('memory-grid'), memPeek = $('mem-peek-btn');
+  populateUnitSelect(memUnit);
+  let memPairs = 8, memFlipped = [], memMatched = 0, memTotal = 8, memMoves = 0;
+  let memPending = false, memResetT = null, memPeekT = null, memPeeking = false, memWords = [];
 
   function clearMemReset() {
-    if (memResetTimer) {
-      clearTimeout(memResetTimer);
-      memResetTimer = null;
-    }
-    if (memPendingReset && memFlipped.length === 2) {
+    if (memResetT) { clearTimeout(memResetT); memResetT = null; }
+    if (memPending && memFlipped.length === 2) {
       memFlipped.forEach(c => c.classList.remove('flipped', 'wrong'));
       memFlipped = [];
-      memPendingReset = false;
+      memPending = false;
     }
   }
 
-  function startMemoryGame() {
+  function startMemory() {
     hideHintCard();
     clearMemReset();
-    if (memPeekTimer) {
-      clearTimeout(memPeekTimer);
-      memPeekTimer = null;
-    }
-    memIsPeeking = false;
-    memPeekBtn.disabled = false;
+    if (memPeekT) { clearTimeout(memPeekT); memPeekT = null; }
+    memPeeking = false;
+    memPeek.disabled = false;
 
-    const pool = shuffle(getUnitWords(memUnitEl.value, true));
-    memTotal = Math.min(memPairsCount, pool.length);
-    memSelectedWords = pool.slice(0, memTotal);
-    memMatched = 0;
-    memMoves = 0;
-    memFlipped = [];
-    memPendingReset = false;
-
-    memMatchedEl.textContent = '0';
-    memTotalEl.textContent = String(memTotal);
-    memMovesEl.textContent = '0';
-    memWinBanner.classList.remove('show');
+    const pool = shuffle(getUnitWords(memUnit.value));
+    memTotal = Math.min(memPairs, pool.length);
+    memWords = pool.slice(0, memTotal);
+    memMatched = 0; memMoves = 0; memFlipped = []; memPending = false;
+    $('mem-matched').textContent = '0';
+    $('mem-total').textContent = String(memTotal);
+    $('mem-moves').textContent = '0';
+    $('mem-win-banner').classList.remove('show');
 
     const deck = [];
-    memSelectedWords.forEach((w, i) => {
+    memWords.forEach((w, i) => {
       deck.push({ pairId: i, lang: 'ar', text: w.ar });
       deck.push({ pairId: i, lang: 'he', text: w.he });
     });
 
-    memGridEl.className = 'memory-grid cols-' + (memTotal <= 6 ? 6 : memTotal <= 8 ? 8 : memTotal <= 10 ? 10 : 12);
-    memGridEl.innerHTML = '';
+    memGrid.className = 'memory-grid cols-' + (memTotal <= 6 ? 6 : memTotal <= 8 ? 8 : memTotal <= 10 ? 10 : 12);
+    memGrid.innerHTML = '';
 
-    shuffle(deck).forEach(cardData => {
+    shuffle(deck).forEach(d => {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'mem-card lang-' + cardData.lang;
-      btn.dataset.pairId = String(cardData.pairId);
-      btn.dataset.lang = cardData.lang;
+      btn.className = 'mem-card lang-' + d.lang;
+      btn.dataset.pairId = String(d.pairId);
+      btn.dataset.lang = d.lang;
 
-      const back = document.createElement('span');
-      back.className = 'card-back';
-      const mark = document.createElement('span');
-      mark.className = 'card-back-mark';
-      mark.textContent = '؟';
-      const sub = document.createElement('span');
-      sub.className = 'card-back-sub';
-      sub.textContent = 'לחצו לפתיחה';
-      back.append(mark, sub);
+      const back = document.createElement('span'); back.className = 'card-back';
+      const mark = document.createElement('span'); mark.className = 'card-back-mark'; mark.textContent = '؟';
+      const sub = document.createElement('span'); sub.className = 'card-back-sub'; sub.textContent = 'לחצו לפתיחה';
+      back.appendChild(mark); back.appendChild(sub);
 
-      const front = document.createElement('span');
-      front.className = 'card-front';
-      const tag = document.createElement('span');
-      tag.className = 'lang-tag';
-      tag.textContent = cardData.lang === 'ar' ? 'ערבית' : 'עברית';
-      const txt = document.createElement('span');
-      txt.textContent = cardData.text;
-      front.append(tag, txt);
+      const front = document.createElement('span'); front.className = 'card-front';
+      const tag = document.createElement('span'); tag.className = 'lang-tag';
+      tag.textContent = d.lang === 'ar' ? 'ערבית' : 'עברית';
+      const txt = document.createElement('span'); txt.textContent = d.text;
+      front.appendChild(tag); front.appendChild(txt);
 
-      btn.append(back, front);
-      btn.addEventListener('click', () => handleMemoryCardClick(btn));
-      memGridEl.appendChild(btn);
+      btn.appendChild(back); btn.appendChild(front);
+      btn.addEventListener('click', () => flipMemCard(btn));
+      memGrid.appendChild(btn);
     });
   }
 
-  function handleMemoryCardClick(cardEl) {
-    if (memIsPeeking || cardEl.classList.contains('matched')) return;
-    if (memPendingReset) clearMemReset();
-    if (cardEl.classList.contains('flipped')) return;
+  function flipMemCard(el) {
+    if (memPeeking || el.classList.contains('matched')) return;
+    if (memPending) clearMemReset();
+    if (el.classList.contains('flipped')) return;
 
-    cardEl.classList.add('flipped');
-    memFlipped.push(cardEl);
+    el.classList.add('flipped');
+    memFlipped.push(el);
+    if (memFlipped.length < 2) return;
 
-    if (memFlipped.length === 2) {
-      memMoves += 1;
-      memMovesEl.textContent = String(memMoves);
-
-      const [a, b] = memFlipped;
-      const isMatch = a.dataset.pairId === b.dataset.pairId && a.dataset.lang !== b.dataset.lang;
-
-      if (isMatch) {
-        a.classList.remove('flipped');
-        b.classList.remove('flipped');
-        a.classList.add('matched');
-        b.classList.add('matched');
-        memFlipped = [];
-        memMatched += 1;
-        memMatchedEl.textContent = String(memMatched);
-
-        if (memMatched === memTotal) {
-          memWinText.textContent = `התאמתם את כל ${memTotal} הזוגות ב-${memMoves} מהלכים.`;
-          memWinBanner.classList.add('show');
-        }
-      } else {
-        a.classList.add('wrong');
-        b.classList.add('wrong');
-
-        const wa = memSelectedWords[Number(a.dataset.pairId)];
-        const wb = memSelectedWords[Number(b.dataset.pairId)];
-        const bodyHtml = wa === wb
-          ? 'שני הקלפים הם מאותו זוג, אך באותה השפה.'
-          : `<ul><li><strong class="arabic">${wa.ar}</strong> = ${wa.he}</li><li><strong class="arabic">${wb.ar}</strong> = ${wb.he}</li></ul>`;
-        showHintCard('💡 לא זוג תואם — הפירוש הנכון:', bodyHtml);
-
-        memPendingReset = true;
-        memResetTimer = setTimeout(() => {
-          a.classList.remove('flipped', 'wrong');
-          b.classList.remove('flipped', 'wrong');
-          memFlipped = [];
-          memPendingReset = false;
-          memResetTimer = null;
-        }, 950);
+    memMoves += 1;
+    $('mem-moves').textContent = String(memMoves);
+    const [a, b] = memFlipped;
+    if (a.dataset.pairId === b.dataset.pairId && a.dataset.lang !== b.dataset.lang) {
+      a.classList.remove('flipped'); b.classList.remove('flipped');
+      a.classList.add('matched'); b.classList.add('matched');
+      memFlipped = []; memMatched += 1;
+      $('mem-matched').textContent = String(memMatched);
+      if (memMatched === memTotal) {
+        $('mem-win-text').textContent = `התאמתם את כל ${memTotal} הזוגות ב-${memMoves} מהלכים.`;
+        $('mem-win-banner').classList.add('show');
       }
+    } else {
+      a.classList.add('wrong'); b.classList.add('wrong');
+      const wa = memWords[Number(a.dataset.pairId)], wb = memWords[Number(b.dataset.pairId)];
+      const html = wa === wb
+        ? 'שני הקלפים הם מאותו זוג, אך באותה השפה.'
+        : `<ul><li><strong class="arabic">${wa.ar}</strong> = ${wa.he}</li><li><strong class="arabic">${wb.ar}</strong> = ${wb.he}</li></ul>`;
+      showHintCard('💡 לא זוג תואם — הפירוש הנכון:', html);
+      memPending = true;
+      memResetT = setTimeout(() => {
+        a.classList.remove('flipped', 'wrong'); b.classList.remove('flipped', 'wrong');
+        memFlipped = []; memPending = false; memResetT = null;
+      }, 950);
     }
   }
 
-  memPeekBtn.addEventListener('click', () => {
-    if (memIsPeeking || memMatched === memTotal) return;
+  memPeek.addEventListener('click', () => {
+    if (memPeeking || memMatched === memTotal) return;
     clearMemReset();
-    memIsPeeking = true;
-    memPeekBtn.disabled = true;
-    const cards = memGridEl.querySelectorAll('.mem-card:not(.matched)');
+    memPeeking = true; memPeek.disabled = true;
+    const cards = memGrid.querySelectorAll('.mem-card:not(.matched)');
     cards.forEach(c => c.classList.add('peeking'));
-    memPeekTimer = setTimeout(() => {
+    memPeekT = setTimeout(() => {
       cards.forEach(c => c.classList.remove('peeking'));
-      memIsPeeking = false;
-      memPeekBtn.disabled = false;
-      memPeekTimer = null;
+      memPeeking = false; memPeek.disabled = false; memPeekT = null;
     }, 2000);
   });
+  bindPills('mem-pairs-group', btn => { memPairs = Number(btn.dataset.pairs); startMemory(); });
+  memUnit.addEventListener('change', startMemory);
+  on('mem-restart-btn', 'click', startMemory);
+  on('mem-win-restart', 'click', startMemory);
 
-  document.querySelectorAll('#mem-pairs-group .pill-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('#mem-pairs-group .pill-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      memPairsCount = Number(btn.dataset.pairs);
-      startMemoryGame();
-    });
-  });
-
-  memUnitEl.addEventListener('change', startMemoryGame);
-  $('mem-restart-btn').addEventListener('click', startMemoryGame);
-  $('mem-win-restart').addEventListener('click', startMemoryGame);
-
-  // ---------- 3. תרגול מהיר (ערבית → עברית) ----------
-  const quizUnitEl = $('quiz-unit');
-  const quizCountEl = $('quiz-count');
-  const quizIdxEl = $('quiz-idx');
-  const quizTotalEl = $('quiz-total');
-  const quizScoreEl = $('quiz-score');
-  const quizProgressEl = $('quiz-progress');
-  const quizBadgeEl = $('quiz-badge-unit');
-  const quizPromptEl = $('quiz-prompt');
-  const quizOptionsEl = $('quiz-options');
-  const quizFeedbackEl = $('quiz-feedback');
-  const quizNextBtn = $('quiz-next-btn');
-  const quizCardEl = $('quiz-card');
-  const quizDoneBanner = $('quiz-done-banner');
-  const quizDoneText = $('quiz-done-text');
-
-  populateUnitSelect(quizUnitEl);
-  let quizQueue = [], quizCurrent = 0, quizScore = 0, quizAnswered = false;
+  // ---------- 5. תרגול מהיר ----------
+  const qUnit = $('quiz-unit'), qCount = $('quiz-count'), qCard = $('quiz-card'), qFb = $('quiz-feedback'), qNext = $('quiz-next-btn');
+  populateUnitSelect(qUnit);
+  let qQueue = [], qIdx = 0, qScore = 0, qDone = false;
 
   function startQuiz() {
     hideHintCard();
-    const pool = shuffle(getUnitWords(quizUnitEl.value, true));
-    quizQueue = quizCountEl.value === 'all' ? pool : pool.slice(0, Number(quizCountEl.value));
-    quizCurrent = 0;
-    quizScore = 0;
-    quizAnswered = false;
-    quizScoreEl.textContent = '0';
-    quizDoneBanner.classList.remove('show');
-    quizCardEl.style.display = 'block';
-    renderQuizQuestion();
+    const pool = shuffle(getUnitWords(qUnit.value));
+    qQueue = qCount.value === 'all' ? pool : pool.slice(0, Number(qCount.value));
+    qIdx = 0; qScore = 0; qDone = false;
+    $('quiz-score').textContent = '0';
+    $('quiz-done-banner').classList.remove('show');
+    qCard.style.display = 'block';
+    if (!qQueue.length) {
+      $('quiz-idx').textContent = '0'; $('quiz-total').textContent = '0';
+      $('quiz-prompt').textContent = 'אין מילים ביחידה זו'; $('quiz-options').innerHTML = '';
+      resetFeedback(qFb, qNext); return;
+    }
+    renderQuiz();
   }
 
-  function renderQuizQuestion() {
-    const word = quizQueue[quizCurrent];
-    quizAnswered = false;
-    quizIdxEl.textContent = String(quizCurrent + 1);
-    quizTotalEl.textContent = String(quizQueue.length);
-    quizProgressEl.style.width = ((quizCurrent / quizQueue.length) * 100) + '%';
-    quizBadgeEl.textContent = UNIT_SHORT[word.unit] || '';
-    quizPromptEl.textContent = word.ar;
-    quizFeedbackEl.className = 'feedback-box';
-    quizFeedbackEl.innerHTML = '';
-    quizNextBtn.style.display = 'none';
+  function renderQuiz() {
+    const w = qQueue[qIdx]; qDone = false;
+    $('quiz-idx').textContent = String(qIdx + 1);
+    $('quiz-total').textContent = String(qQueue.length);
+    $('quiz-progress').style.width = ((qIdx / qQueue.length) * 100) + '%';
+    $('quiz-badge-unit').textContent = UNIT_SHORT[w.unit] || '';
+    $('quiz-prompt').textContent = w.ar;
+    resetFeedback(qFb, qNext);
 
-    const distractors = [];
-    const seenHe = new Set([word.he]);
-    const candidates = shuffle(getUnitWords(quizUnitEl.value === 'all' ? 'all' : quizUnitEl.value, true)).concat(shuffle(VOCAB));
-    for (const c of candidates) {
-      if (!seenHe.has(c.he)) {
-        seenHe.add(c.he);
-        distractors.push({ he: c.he, ar: c.ar });
-        if (distractors.length === 3) break;
-      }
+    const dist = [], seen = new Set([w.he]);
+    for (const c of shuffle(getUnitWords(qUnit.value)).concat(shuffle(VOCAB))) {
+      if (!seen.has(c.he)) { seen.add(c.he); dist.push({ he: c.he, ar: c.ar }); if (dist.length === 3) break; }
     }
-
-    const opts = shuffle([{ he: word.he, ar: word.ar, correct: true }, ...distractors.map(d => ({ ...d, correct: false }))]);
-    quizOptionsEl.innerHTML = '';
-
-    opts.forEach(opt => {
+    const optsBox = $('quiz-options'); optsBox.innerHTML = '';
+    shuffle([{ he: w.he, ar: w.ar, ok: true }, ...dist.map(d => ({ ...d, ok: false }))]).forEach(opt => {
       const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'opt-btn';
-      btn.textContent = opt.he;
-      btn.dataset.correct = opt.correct ? '1' : '0';
+      btn.type = 'button'; btn.className = 'opt-btn'; btn.textContent = opt.he;
+      btn.dataset.ok = opt.ok ? '1' : '0';
       btn.addEventListener('click', () => {
-        if (quizAnswered) return;
-        quizAnswered = true;
-        quizOptionsEl.querySelectorAll('.opt-btn').forEach(b => {
-          b.disabled = true;
-          if (b.dataset.correct === '1') b.classList.add('correct');
-        });
-        if (opt.correct) {
-          quizScore += 1;
-          quizScoreEl.textContent = String(quizScore);
-          quizFeedbackEl.className = 'feedback-box show ok';
-          quizFeedbackEl.innerHTML = `<strong>נכון מאוד! ✓</strong> <span class="arabic">${word.ar}</span> = ${word.he}`;
+        if (qDone) return; qDone = true;
+        optsBox.querySelectorAll('.opt-btn').forEach(b => { b.disabled = true; if (b.dataset.ok === '1') b.classList.add('correct'); });
+        if (opt.ok) {
+          qScore += 1; $('quiz-score').textContent = String(qScore);
+          qFb.className = 'feedback-box show ok';
+          qFb.innerHTML = `<strong>נכון מאוד! ✓</strong> <span class="arabic">${w.ar}</span> = ${w.he}`;
         } else {
-          btn.classList.add('wrong');
-          quizFeedbackEl.className = 'feedback-box show err';
-          quizFeedbackEl.innerHTML = '<strong>לא בדיוק.</strong>';
-          showHintCard('💡 התרגום הנכון', `התרגום של <strong class="arabic">${word.ar}</strong> הוא <strong>${word.he}</strong>.<br>״${opt.he}״ בערבית הוא <span class="arabic">${opt.ar}</span>.`);
+          btn.classList.add('wrong'); qFb.className = 'feedback-box show err'; qFb.innerHTML = '<strong>לא בדיוק.</strong>';
+          showHintCard('💡 התרגום הנכון', `התרגום של <strong class="arabic">${w.ar}</strong> הוא <strong>${w.he}</strong>.<br>״${opt.he}״ בערבית הוא <span class="arabic">${opt.ar}</span>.`);
         }
-        quizNextBtn.textContent = quizCurrent + 1 < quizQueue.length ? 'לשאלה הבאה ←' : 'לסיכום הסבב ←';
-        quizNextBtn.style.display = 'inline-flex';
+        qNext.textContent = qIdx + 1 < qQueue.length ? 'לשאלה הבאה ←' : 'לסיכום הסבב ←';
+        qNext.style.display = 'inline-flex';
       });
-      quizOptionsEl.appendChild(btn);
+      optsBox.appendChild(btn);
     });
   }
 
-  quizNextBtn.addEventListener('click', () => {
+  qNext.addEventListener('click', () => {
     hideHintCard();
-    if (quizCurrent + 1 < quizQueue.length) {
-      quizCurrent += 1;
-      renderQuizQuestion();
-    } else {
-      quizProgressEl.style.width = '100%';
-      quizCardEl.style.display = 'none';
-      quizDoneText.textContent = `עניתם נכון על ${quizScore} מתוך ${quizQueue.length} מילים.`;
-      quizDoneBanner.classList.add('show');
-    }
+    if (qIdx + 1 < qQueue.length) { qIdx += 1; renderQuiz(); }
+    else finishRound($('quiz-progress'), qCard, $('quiz-done-banner'), $('quiz-done-text'), `עניתם נכון על ${qScore} מתוך ${qQueue.length} מילים.`);
   });
-  quizUnitEl.addEventListener('change', startQuiz);
-  quizCountEl.addEventListener('change', startQuiz);
-  $('quiz-restart-btn').addEventListener('click', startQuiz);
-  $('quiz-done-restart').addEventListener('click', startQuiz);
+  qUnit.addEventListener('change', startQuiz);
+  qCount.addEventListener('change', startQuiz);
+  on('quiz-restart-btn', 'click', startQuiz);
+  on('quiz-done-restart', 'click', startQuiz);
 
-  // ---------- 4. רשימת מילים עם חיפוש ----------
-  const glossarySearchEl = $('glossary-search');
-  const glossaryUnitEl = $('glossary-unit');
-  const glossaryListEl = $('glossary-list');
-  const glossaryCountEl = $('glossary-count');
-  populateUnitSelect(glossaryUnitEl);
-
+  // ---------- 6. רשימת מילים ----------
+  const gSearch = $('glossary-search'), gUnit = $('glossary-unit');
+  populateUnitSelect(gUnit);
   function renderGlossary() {
-    const q = glossarySearchEl.value.trim();
-    const qLower = q.toLowerCase();
-    const qNorm = stripDiacritics(q);
-    const unit = glossaryUnitEl.value;
-    const list = VOCAB.filter(w =>
-      (unit === 'all' || w.unit === unit) &&
-      (!q || w.he.toLowerCase().includes(qLower) || stripDiacritics(w.ar).includes(qNorm))
-    );
-    glossaryCountEl.textContent = `${list.length} מילים`;
-    glossaryListEl.innerHTML = list.length ? '' : '<div class="empty-msg">לא נמצאו מילים תואמות לחיפוש.</div>';
+    const q = gSearch.value.trim(), ql = q.toLowerCase(), qn = stripDiacritics(q), u = gUnit.value;
+    const list = VOCAB.filter(w => (u === 'all' || w.unit === u) && (!q || w.he.toLowerCase().includes(ql) || stripDiacritics(w.ar).includes(qn)));
+    $('glossary-count').textContent = `${list.length} מילים`;
+    const box = $('glossary-list');
+    box.innerHTML = list.length ? '' : '<div class="empty-msg">לא נמצאו מילים תואמות לחיפוש.</div>';
     list.forEach(w => {
-      const row = document.createElement('div');
-      row.className = 'glossary-item';
+      const row = document.createElement('div'); row.className = 'glossary-item';
       row.innerHTML = `<div class="glossary-ar">${w.ar}</div><div class="glossary-he">${w.he}</div><span class="glossary-unit">${UNIT_SHORT[w.unit] || ''}</span>`;
-      glossaryListEl.appendChild(row);
+      box.appendChild(row);
     });
   }
-  glossarySearchEl.addEventListener('input', renderGlossary);
-  glossaryUnitEl.addEventListener('change', renderGlossary);
+  gSearch.addEventListener('input', renderGlossary);
+  gUnit.addEventListener('change', renderGlossary);
 
-  // ---------- 5. משחק أَل הידיעה ----------
-  const alTypeSelect = $('al-type-select');
-  const alCountSelect = $('al-count-select');
-  const alShowTrans = $('al-show-trans');
-  const alIdxEl = $('al-idx');
-  const alTotalEl = $('al-total');
-  const alScoreEl = $('al-score');
-  const alProgressEl = $('al-progress');
-  const alBadgeSrc = $('al-badge-source');
-  const alBadgeType = $('al-badge-type');
-  const alPromptEl = $('al-prompt');
-  const alTransEl = $('al-translation');
-  const alOptionsEl = $('al-options');
-  const alFeedbackEl = $('al-feedback');
-  const alNextBtn = $('al-next-btn');
-  const alCardEl = $('al-card');
-  const alDoneBanner = $('al-done-banner');
-  const alDoneText = $('al-done-text');
+  // ---------- 7. משחק أَل הידיעה ----------
+  const alType = $('al-type-select'), alCount = $('al-count-select'), alTransChk = $('al-show-trans');
+  const alCard = $('al-card'), alFb = $('al-feedback'), alNext = $('al-next-btn');
+  const TYPE_LBL = { start: 'תחילת משפט / מילה', mid: 'אמצע משפט', double: '2 מילות יידוע' };
+  let alSrc = 'all', alQueue = [], alIdx = 0, alScore = 0, alDone = false;
 
-  let alSource = 'all', alQueue = [], alCurrent = 0, alScore = 0, alAnswered = false;
-  const TYPE_LABELS = { start: 'תחילת משפט / מילה', mid: 'אמצע משפט', double: '2 מילות יידוע' };
-
-  function generateAlOptions(item) {
-    const t = item.t;
-    const flipPos = p => (p === 'start' ? 'mid' : 'start');
-    const flipMode = m => (m === 'moon' ? 'sun' : 'moon');
-    function render(cfg) {
-      let html = item.tpl;
-      let plain = item.tpl;
+  function genAlOpts(item) {
+    const t = item.t, fp = p => (p === 'start' ? 'mid' : 'start'), fm = m => (m === 'moon' ? 'sun' : 'moon');
+    const build = cfg => {
+      let html = item.tpl, plain = item.tpl;
       cfg.forEach((c, i) => {
         const w = buildAlWord(c.pos, c.mode, t[i].f, t[i].v, t[i].r);
         plain = plain.replace('{' + i + '}', w);
         html = html.replace('{' + i + '}', '<span class="opt-hl">' + w + '</span>');
       });
       return { html, plain };
-    }
-    const correctCfg = t.map(x => ({ pos: x.pos, mode: x.mode }));
-    const correctBuilt = render(correctCfg);
-    const seen = new Set([correctBuilt.plain]);
-    const options = [{ html: correctBuilt.html, plain: correctBuilt.plain, isCorrect: true }];
-
-    function tryAdd(cfg) {
-      if (options.length >= 3) return;
-      const b = render(cfg);
-      if (!seen.has(b.plain)) {
-        seen.add(b.plain);
-        options.push({ html: b.html, plain: b.plain, isCorrect: false });
-      }
-    }
-
+    };
+    const base = t.map(x => ({ pos: x.pos, mode: x.mode }));
+    const ok = build(base), seen = new Set([ok.plain]), out = [{ html: ok.html, plain: ok.plain, ok: true }];
+    const add = cfg => { if (out.length < 3) { const b = build(cfg); if (!seen.has(b.plain)) { seen.add(b.plain); out.push({ html: b.html, plain: b.plain, ok: false }); } } };
     if (t.length === 1) {
-      tryAdd([{ pos: flipPos(t[0].pos), mode: t[0].mode }]);
-      tryAdd([{ pos: t[0].pos, mode: flipMode(t[0].mode) }]);
+      add([{ pos: fp(t[0].pos), mode: t[0].mode }]);
+      add([{ pos: t[0].pos, mode: fm(t[0].mode) }]);
     } else {
-      tryAdd(correctCfg.map((c, i) => (i === 1 ? { ...c, pos: flipPos(c.pos) } : { ...c })));
-      tryAdd(correctCfg.map((c, i) => (i === 0 ? { ...c, mode: flipMode(c.mode) } : { ...c })));
-      tryAdd(correctCfg.map(c => ({ pos: flipPos(c.pos), mode: c.mode })));
-      tryAdd(correctCfg.map(c => ({ pos: c.pos, mode: flipMode(c.mode) })));
-      tryAdd(correctCfg.map(c => ({ pos: flipPos(c.pos), mode: flipMode(c.mode) })));
+      add(base.map((c, i) => (i === 1 ? { ...c, pos: fp(c.pos) } : { ...c })));
+      add(base.map((c, i) => (i === 0 ? { ...c, mode: fm(c.mode) } : { ...c })));
+      add(base.map(c => ({ pos: fp(c.pos), mode: c.mode })));
+      add(base.map(c => ({ pos: c.pos, mode: fm(c.mode) })));
+      add(base.map(c => ({ pos: fp(c.pos), mode: fm(c.mode) })));
     }
-    return shuffle(options);
+    return shuffle(out);
   }
 
-  function renderAlPromptHtml(item) {
-    let html = item.tpl;
-    item.t.forEach((x, i) => {
-      html = html.replace('{' + i + '}', '<span class="al-target">ال' + x.f + x.v + x.r + '</span>');
-    });
-    return html;
-  }
-
-  function buildAlExplanationHtml(item) {
-    return '<ul>' + item.t.map(x => {
-      const w = buildAlWord(x.pos, x.mode, x.f, x.v, x.r);
-      const posDesc = x.pos === 'start'
-        ? 'תחילת משפט/מילה ← <span class="arabic">أَ</span> (נשמעת)'
-        : 'אמצע משפט ← <span class="arabic">ٱ</span> (ווסלה, לא נשמעת)';
-      const modeDesc = x.mode === 'moon'
-        ? `ירחית (<span class="arabic">${x.f}</span>) ← <span class="arabic">لْ</span> נשמעת עם סוכון`
-        : `שמשית (<span class="arabic">${x.f}</span>) ← <span class="arabic">ل</span> שותקת + שַׁדָּה (<span class="arabic">ّ</span>)`;
-      return `<li><strong class="arabic">${w}</strong>: ${posDesc} | ${modeDesc}.</li>`;
-    }).join('') + '</ul>';
-  }
-
-  function startAlGame() {
+  function startAl() {
     hideHintCard();
-    let filtered = shuffle(AL_ITEMS.filter(item =>
-      (alSource === 'all' || item.src === alSource) &&
-      (alTypeSelect.value === 'all' || item.type === alTypeSelect.value)
-    ));
-    if (alCountSelect.value !== 'all') filtered = filtered.slice(0, Number(alCountSelect.value));
-    alQueue = filtered;
-    alCurrent = 0;
-    alScore = 0;
-    alAnswered = false;
-    alScoreEl.textContent = '0';
-    alDoneBanner.classList.remove('show');
-    alCardEl.style.display = 'block';
+    let pool = shuffle(AL_ITEMS.filter(x => (alSrc === 'all' || x.src === alSrc) && (alType.value === 'all' || x.type === alType.value)));
+    if (alCount.value !== 'all') pool = pool.slice(0, Number(alCount.value));
+    alQueue = pool; alIdx = 0; alScore = 0; alDone = false;
+    $('al-score').textContent = '0'; $('al-done-banner').classList.remove('show'); alCard.style.display = 'block';
     if (!alQueue.length) {
-      alTotalEl.textContent = '0';
-      alIdxEl.textContent = '0';
-      alPromptEl.textContent = 'אין שאלות בסינון הזה';
-      alOptionsEl.innerHTML = '';
-      alFeedbackEl.classList.remove('show');
-      alNextBtn.style.display = 'none';
-      return;
+      $('al-idx').textContent = '0'; $('al-total').textContent = '0';
+      $('al-prompt').textContent = 'אין שאלות בסינון הזה'; $('al-options').innerHTML = '';
+      resetFeedback(alFb, alNext); return;
     }
-    renderAlQuestion();
+    renderAl();
   }
 
-  function renderAlQuestion() {
-    const item = alQueue[alCurrent];
-    alAnswered = false;
-    alIdxEl.textContent = String(alCurrent + 1);
-    alTotalEl.textContent = String(alQueue.length);
-    alProgressEl.style.width = ((alCurrent / alQueue.length) * 100) + '%';
-    alBadgeSrc.textContent = item.src === 'deck' ? 'מהמצגת' : 'מהחוברת';
-    alBadgeType.textContent = TYPE_LABELS[item.type];
-    alPromptEl.innerHTML = renderAlPromptHtml(item);
-    alTransEl.textContent = alShowTrans.checked ? `תרגום: ${item.he}` : '';
-    alTransEl.style.display = alShowTrans.checked ? 'block' : 'none';
-    alFeedbackEl.className = 'feedback-box';
-    alFeedbackEl.innerHTML = '';
-    alNextBtn.style.display = 'none';
-    alOptionsEl.innerHTML = '';
+  function renderAl() {
+    const it = alQueue[alIdx]; alDone = false;
+    $('al-idx').textContent = String(alIdx + 1); $('al-total').textContent = String(alQueue.length);
+    $('al-progress').style.width = ((alIdx / alQueue.length) * 100) + '%';
+    $('al-badge-source').textContent = it.src === 'deck' ? 'מהמצגת' : 'מהחוברת';
+    $('al-badge-type').textContent = TYPE_LBL[it.type];
+    let pHtml = it.tpl;
+    it.t.forEach((x, i) => { pHtml = pHtml.replace('{' + i + '}', '<span class="al-target">ال' + x.f + x.v + x.r + '</span>'); });
+    $('al-prompt').innerHTML = pHtml;
+    const tEl = $('al-translation');
+    tEl.textContent = alTransChk.checked ? `תרגום: ${it.he}` : '';
+    tEl.style.display = alTransChk.checked ? 'block' : 'none';
+    resetFeedback(alFb, alNext);
 
-    generateAlOptions(item).forEach(opt => {
+    const optsBox = $('al-options'); optsBox.innerHTML = '';
+    genAlOpts(it).forEach(opt => {
       const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'opt-btn al-opt';
-      btn.innerHTML = opt.html;
-      btn.dataset.correct = opt.isCorrect ? '1' : '0';
+      btn.type = 'button'; btn.className = 'opt-btn al-opt'; btn.innerHTML = opt.html;
+      btn.dataset.ok = opt.ok ? '1' : '0';
       btn.addEventListener('click', () => {
-        if (alAnswered) return;
-        alAnswered = true;
-        alOptionsEl.querySelectorAll('.opt-btn').forEach(b => {
-          b.disabled = true;
-          if (b.dataset.correct === '1') b.classList.add('correct');
-        });
-        const expHtml = `(${item.he})` + buildAlExplanationHtml(item);
-        if (opt.isCorrect) {
-          alScore += 1;
-          alScoreEl.textContent = String(alScore);
-          alFeedbackEl.className = 'feedback-box show ok';
-          alFeedbackEl.innerHTML = `<strong>מדויק! ✓</strong> ${expHtml}`;
-        } else {
-          btn.classList.add('wrong');
-          alFeedbackEl.className = 'feedback-box show err';
-          alFeedbackEl.innerHTML = '<strong>לא מדויק.</strong>';
-          showHintCard('💡 הניקוד הנכון של أَل הידיעה', expHtml);
-        }
-        alNextBtn.textContent = alCurrent + 1 < alQueue.length ? 'לשאלה הבאה ←' : 'לסיכום הסבב ←';
-        alNextBtn.style.display = 'inline-flex';
+        if (alDone) return; alDone = true;
+        optsBox.querySelectorAll('.opt-btn').forEach(b => { b.disabled = true; if (b.dataset.ok === '1') b.classList.add('correct'); });
+        const exp = `(${it.he})<ul>` + it.t.map(x => {
+          const w = buildAlWord(x.pos, x.mode, x.f, x.v, x.r);
+          const pd = x.pos === 'start' ? 'תחילת משפט/מילה ← <span class="arabic">أَ</span> (נשמעת)' : 'אמצע משפט ← <span class="arabic">ٱ</span> (ווסלה, לא נשמעת)';
+          const md = x.mode === 'moon' ? `ירחית (<span class="arabic">${x.f}</span>) ← <span class="arabic">لْ</span> נשמעת עם סוכון` : `שמשית (<span class="arabic">${x.f}</span>) ← <span class="arabic">ل</span> שותקת + שַׁדָּה (<span class="arabic">ّ</span>)`;
+          return `<li><strong class="arabic">${w}</strong>: ${pd} | ${md}.</li>`;
+        }).join('') + '</ul>';
+        if (opt.ok) { alScore += 1; $('al-score').textContent = String(alScore); alFb.className = 'feedback-box show ok'; alFb.innerHTML = `<strong>מדויק! ✓</strong> ${exp}`; }
+        else { btn.classList.add('wrong'); alFb.className = 'feedback-box show err'; alFb.innerHTML = '<strong>לא מדויק.</strong>'; showHintCard('💡 הניקוד הנכון של أَل הידיעה', exp); }
+        alNext.textContent = alIdx + 1 < alQueue.length ? 'לשאלה הבאה ←' : 'לסיכום הסבב ←';
+        alNext.style.display = 'inline-flex';
       });
-      alOptionsEl.appendChild(btn);
+      optsBox.appendChild(btn);
     });
   }
 
-  alNextBtn.addEventListener('click', () => {
+  alNext.addEventListener('click', () => {
     hideHintCard();
-    if (alCurrent + 1 < alQueue.length) {
-      alCurrent += 1;
-      renderAlQuestion();
-    } else {
-      alProgressEl.style.width = '100%';
-      alCardEl.style.display = 'none';
-      alDoneText.textContent = `עניתם נכון על ${alScore} מתוך ${alQueue.length} שאלות.`;
-      alDoneBanner.classList.add('show');
-    }
+    if (alIdx + 1 < alQueue.length) { alIdx += 1; renderAl(); }
+    else finishRound($('al-progress'), alCard, $('al-done-banner'), $('al-done-text'), `עניתם נכון על ${alScore} מתוך ${alQueue.length} שאלות.`);
   });
-  alShowTrans.addEventListener('change', () => {
-    if (alQueue[alCurrent]) {
-      alTransEl.textContent = alShowTrans.checked ? `תרגום: ${alQueue[alCurrent].he}` : '';
-      alTransEl.style.display = alShowTrans.checked ? 'block' : 'none';
-    }
+  alTransChk.addEventListener('change', () => {
+    if (alQueue[alIdx]) { const el = $('al-translation'); el.textContent = alTransChk.checked ? `תרגום: ${alQueue[alIdx].he}` : ''; el.style.display = alTransChk.checked ? 'block' : 'none'; }
   });
-  document.querySelectorAll('#al-source-group .pill-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('#al-source-group .pill-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      alSource = btn.dataset.source;
-      startAlGame();
-    });
-  });
-  alTypeSelect.addEventListener('change', startAlGame);
-  alCountSelect.addEventListener('change', startAlGame);
-  $('al-restart-btn').addEventListener('click', startAlGame);
-  $('al-done-restart').addEventListener('click', startAlGame);
+  bindPills('al-source-group', btn => { alSrc = btn.dataset.source; startAl(); });
+  alType.addEventListener('change', startAl); alCount.addEventListener('change', startAl);
+  on('al-restart-btn', 'click', startAl); on('al-done-restart', 'click', startAl);
 
-  // ---------- 6. דף הסבר أَل הידיעה ----------
-  const algMoonEl = $('alg-moon-letters');
-  const algSunEl = $('alg-sun-letters');
-  const algWordSelect = $('alg-word-select');
-  const algPreviewRule = $('alg-preview-rule');
-  const algPreviewStart = $('alg-preview-start');
-  const algPreviewMid = $('alg-preview-mid');
-  const algExamplesTbody = $('alg-examples-tbody');
-  let algFilterMode = 'all';
-
-  function initAlGuide() {
-    algMoonEl.textContent = MOON_LETTERS.join(' · ');
-    algSunEl.textContent = SUN_LETTERS.join(' · ');
-
-    algWordSelect.innerHTML = AL_GUIDE_WORDS.map((w, idx) =>
-      `<option value="${idx}">${w.f + w.v + w.r} – ${w.he} (${w.mode === 'moon' ? 'ירחית' : 'שמשית'})</option>`
-    ).join('');
-
-    renderAlGuidePreview();
-    renderAlGuideTable();
-  }
-
-  function renderAlGuidePreview() {
-    const w = AL_GUIDE_WORDS[Number(algWordSelect.value) || 0];
-    algPreviewRule.innerHTML = w.mode === 'moon'
+  // ---------- 8. דף הסבר أَل הידיעה ----------
+  const algSel = $('alg-word-select'); let algMode = 'all';
+  function renderAlgPreview() {
+    const w = AL_GUIDE_WORDS[Number(algSel.value) || 0];
+    $('alg-preview-rule').innerHTML = w.mode === 'moon'
       ? `🌙 אות ירחית (<span class="arabic">${w.f}</span>) ← <span class="arabic">لْ</span> נשמעת`
       : `☀️ אות שמשית (<span class="arabic">${w.f}</span>) ← <span class="arabic">ل</span> שותקת + <span class="arabic">ّ</span>`;
-    algPreviewStart.textContent = buildAlWord('start', w.mode, w.f, w.v, w.r);
-    algPreviewMid.textContent = buildAlWord('mid', w.mode, w.f, w.v, w.r);
+    $('alg-preview-start').textContent = buildAlWord('start', w.mode, w.f, w.v, w.r);
+    $('alg-preview-mid').textContent = buildAlWord('mid', w.mode, w.f, w.v, w.r);
   }
-
-  function renderAlGuideTable() {
-    const rows = AL_GUIDE_WORDS.filter(w => algFilterMode === 'all' || w.mode === algFilterMode);
-    algExamplesTbody.innerHTML = rows.map(w => `
-      <tr>
-        <td class="ar-cell">${w.f + w.v + w.r}</td>
-        <td style="font-weight:700;">${w.he}</td>
-        <td><span class="badge ${w.mode === 'moon' ? 'indigo' : 'amber'}">${w.mode === 'moon' ? '🌙 ירחית' : '☀️ שמשית'} (${w.f})</span></td>
-        <td class="ar-cell">${buildAlWord('start', w.mode, w.f, w.v, w.r)}</td>
-        <td class="ar-cell">${buildAlWord('mid', w.mode, w.f, w.v, w.r)}</td>
-      </tr>
-    `).join('');
+  function renderAlgTable() {
+    const rows = AL_GUIDE_WORDS.filter(w => algMode === 'all' || w.mode === algMode);
+    $('alg-examples-tbody').innerHTML = rows.map(w =>
+      `<tr><td class="ar-cell">${w.f + w.v + w.r}</td><td style="font-weight:700;">${w.he}</td>` +
+      `<td><span class="badge ${w.mode === 'moon' ? 'indigo' : 'amber'}">${w.mode === 'moon' ? '🌙 ירחית' : '☀️ שמשית'} (${w.f})</span></td>` +
+      `<td class="ar-cell">${buildAlWord('start', w.mode, w.f, w.v, w.r)}</td>` +
+      `<td class="ar-cell">${buildAlWord('mid', w.mode, w.f, w.v, w.r)}</td></tr>`
+    ).join('');
   }
+  function initAlGuide() {
+    $('alg-moon-letters').textContent = MOON_LETTERS.join(' · ');
+    $('alg-sun-letters').textContent = SUN_LETTERS.join(' · ');
+    algSel.innerHTML = AL_GUIDE_WORDS.map((w, i) => `<option value="${i}">${w.f + w.v + w.r} – ${w.he} (${w.mode === 'moon' ? 'ירחית' : 'שמשית'})</option>`).join('');
+    renderAlgPreview(); renderAlgTable();
+  }
+  algSel.addEventListener('change', renderAlgPreview);
+  bindPills('alg-filter-group', btn => { algMode = btn.dataset.mode; renderAlgTable(); });
 
-  algWordSelect.addEventListener('change', renderAlGuidePreview);
-  document.querySelectorAll('#alg-filter-group .pill-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('#alg-filter-group .pill-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      algFilterMode = btn.dataset.mode;
-      renderAlGuideTable();
-    });
-  });
+  // ---------- 9. משחק כינויי שייכות ----------
+  const pCount = $('poss-count'), pCard = $('poss-card'), pFb = $('poss-feedback'), pNext = $('poss-next-btn');
+  let pGender = 'all', pQueue = [], pIdx = 0, pScore = 0, pDone = false;
 
-  // ---------- 7. משחק כינויי שייכות ----------
-  const possCountEl = $('poss-count');
-  const possIdxEl = $('poss-idx');
-  const possTotalEl = $('poss-total');
-  const possScoreEl = $('poss-score');
-  const possProgressEl = $('poss-progress');
-  const possBadgeGender = $('poss-badge-gender');
-  const possBadgeNoun = $('poss-badge-noun');
-  const possPromptEl = $('poss-prompt');
-  const possSubEl = $('poss-sub');
-  const possOptionsEl = $('poss-options');
-  const possFeedbackEl = $('poss-feedback');
-  const possNextBtn = $('poss-next-btn');
-  const possCardEl = $('poss-card');
-  const possDoneBanner = $('poss-done-banner');
-  const possDoneText = $('poss-done-text');
-
-  let possGender = 'all', possQueue = [], possCurrent = 0, possScore = 0, possAnswered = false;
-
-  function startPossGame() {
+  function startPoss() {
     hideHintCard();
-    const nounsPool = possGender === 'all' ? POSS_NOUNS : POSS_NOUNS.filter(n => n.g === possGender);
-    const allPairs = [];
-    nounsPool.forEach(noun => POSS_SUFFIXES.forEach(suf => allPairs.push({ noun, suf })));
-    possQueue = shuffle(allPairs).slice(0, Math.min(Number(possCountEl.value), allPairs.length));
-    possCurrent = 0;
-    possScore = 0;
-    possAnswered = false;
-    possScoreEl.textContent = '0';
-    possDoneBanner.classList.remove('show');
-    possCardEl.style.display = 'block';
-    renderPossQuestion();
+    const nouns = pGender === 'all' ? POSS_NOUNS : POSS_NOUNS.filter(n => n.g === pGender);
+    const pairs = [];
+    nouns.forEach(noun => POSS_SUFFIXES.forEach(suf => pairs.push({ noun, suf })));
+    pQueue = shuffle(pairs).slice(0, Math.min(Number(pCount.value), pairs.length));
+    pIdx = 0; pScore = 0; pDone = false;
+    $('poss-score').textContent = '0'; $('poss-done-banner').classList.remove('show'); pCard.style.display = 'block';
+    if (!pQueue.length) { $('poss-prompt').textContent = 'אין שמות עצם בסינון הזה'; $('poss-options').innerHTML = ''; resetFeedback(pFb, pNext); return; }
+    renderPoss();
   }
 
-  function renderPossQuestion() {
-    const { noun, suf } = possQueue[possCurrent];
-    possAnswered = false;
-    possIdxEl.textContent = String(possCurrent + 1);
-    possTotalEl.textContent = String(possQueue.length);
-    possProgressEl.style.width = ((possCurrent / possQueue.length) * 100) + '%';
-    possBadgeGender.textContent = noun.g === 'm' ? 'זכר' : 'נקבה (ة ← ت)';
-    possBadgeNoun.innerHTML = `<span class="arabic">${noun.base}</span>`;
-    possPromptEl.textContent = `${noun.art} ${suf.label}`;
-    possSubEl.innerHTML = `שם העצם הבסיסי: <span class="arabic">${noun.base}</span> (${noun.he})`;
-    possFeedbackEl.className = 'feedback-box';
-    possFeedbackEl.innerHTML = '';
-    possNextBtn.style.display = 'none';
+  function renderPoss() {
+    const { noun, suf } = pQueue[pIdx]; pDone = false;
+    $('poss-idx').textContent = String(pIdx + 1); $('poss-total').textContent = String(pQueue.length);
+    $('poss-progress').style.width = ((pIdx / pQueue.length) * 100) + '%';
+    $('poss-badge-gender').textContent = noun.g === 'm' ? 'זכר' : 'נקבה (ة ← ت)';
+    $('poss-badge-noun').innerHTML = `<span class="arabic">${noun.base}</span>`;
+    $('poss-prompt').textContent = `${noun.art} ${suf.label}`;
+    $('poss-sub').innerHTML = `שם העצם הבסיסי: <span class="arabic">${noun.base}</span> (${noun.he})`;
+    resetFeedback(pFb, pNext);
 
-    const correctAr = possPlain(noun, suf.key);
-    const seen = new Set([correctAr]);
-    const opts = [{ arText: correctAr, isCorrect: true, kind: 'ok', sufKey: suf.key }];
-
-    const useTaTrap = noun.g === 'f' && Math.random() < 0.65;
-    if (useTaTrap) {
-      const taTrap = noun.base + suf.suf;
-      if (!seen.has(taTrap)) {
-        seen.add(taTrap);
-        opts.push({ arText: taTrap, isCorrect: false, kind: 'ta', sufKey: suf.key });
-      }
+    const correctAr = possPlain(noun, suf.key), seen = new Set([correctAr]);
+    const opts = [{ ar: correctAr, ok: true, kind: 'ok', key: suf.key }];
+    if (noun.g === 'f' && Math.random() < 0.65) {
+      const trap = noun.base + suf.suf;
+      if (!seen.has(trap)) { seen.add(trap); opts.push({ ar: trap, ok: false, kind: 'ta', key: suf.key }); }
     } else {
-      const alTrap = noun.trapAl + suf.suf;
-      if (!seen.has(alTrap)) {
-        seen.add(alTrap);
-        opts.push({ arText: alTrap, isCorrect: false, kind: 'al', sufKey: suf.key });
-      }
+      const trap = noun.trapAl + suf.suf;
+      if (!seen.has(trap)) { seen.add(trap); opts.push({ ar: trap, ok: false, kind: 'al', key: suf.key }); }
     }
-
-    const candKeys = shuffle(suf.confusers).concat(shuffle(POSS_SUFFIXES.map(s => s.key)));
-    for (const k of candKeys) {
+    for (const k of shuffle(suf.confusers).concat(shuffle(POSS_SUFFIXES.map(s => s.key)))) {
       if (opts.length >= 4) break;
       const txt = possPlain(noun, k);
-      if (!seen.has(txt)) {
-        seen.add(txt);
-        opts.push({ arText: txt, isCorrect: false, kind: 'suf', sufKey: k });
-      }
+      if (!seen.has(txt)) { seen.add(txt); opts.push({ ar: txt, ok: false, kind: 'suf', key: k }); }
     }
 
-    possOptionsEl.innerHTML = '';
+    const optsBox = $('poss-options'); optsBox.innerHTML = '';
     shuffle(opts).forEach(opt => {
       const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'opt-btn ar-opt poss-opt';
-      btn.textContent = opt.arText;
-      btn.dataset.correct = opt.isCorrect ? '1' : '0';
+      btn.type = 'button'; btn.className = 'opt-btn ar-opt poss-opt'; btn.textContent = opt.ar;
+      btn.dataset.ok = opt.ok ? '1' : '0';
       btn.addEventListener('click', () => {
-        if (possAnswered) return;
-        possAnswered = true;
-        possOptionsEl.querySelectorAll('.opt-btn').forEach(b => {
-          b.disabled = true;
-          if (b.dataset.correct === '1') b.classList.add('correct');
-        });
-        const femNote = noun.g === 'f' ? ' · בנקבה <span class="arabic">ة</span> הופכת ל-<span class="arabic">ت</span>' : '';
-        const ruleLine = `<strong class="arabic">${possHtml(noun, suf.key)}</strong> = ${noun.art} ${suf.label} (סיומת <span class="arabic suf-hl">${suf.display}</span>, ללא <span class="arabic">ال</span>${femNote}).`;
-        if (opt.isCorrect) {
-          possScore += 1;
-          possScoreEl.textContent = String(possScore);
-          possFeedbackEl.className = 'feedback-box show ok';
-          possFeedbackEl.innerHTML = `<strong>מדויק! ✓</strong> ${ruleLine}`;
-        } else {
-          btn.classList.add('wrong');
-          possFeedbackEl.className = 'feedback-box show err';
-          possFeedbackEl.innerHTML = '<strong>לא מדויק.</strong>';
-          let why = '';
-          if (opt.kind === 'al') why = 'שם עם כינוי קניין הוא כבר מיודע — לא מוסיפים <span class="arabic">ال</span>!<br>';
-          else if (opt.kind === 'ta') why = 'בשם עצם בנקבה שמסתיים ב-<span class="arabic">ة</span>, היא הופכת ל-<span class="arabic">ت</span> לפני הסיומת.<br>';
-          else {
-            const wrongSuf = findPoss(opt.sufKey);
-            why = `בחרתם <span class="arabic">${opt.arText}</span> (${noun.art} ${wrongSuf.label}).<br>`;
-          }
-          showHintCard('💡 הסבר כינוי השייכות הנכון', `${why}${ruleLine}`);
+        if (pDone) return; pDone = true;
+        optsBox.querySelectorAll('.opt-btn').forEach(b => { b.disabled = true; if (b.dataset.ok === '1') b.classList.add('correct'); });
+        const fn = noun.g === 'f' ? ' · בנקבה <span class="arabic">ة</span> הופכת ל-<span class="arabic">ت</span>' : '';
+        const rule = `<strong class="arabic">${possHtml(noun, suf.key)}</strong> = ${noun.art} ${suf.label} (סיומת <span class="arabic suf-hl">${suf.display}</span>, ללא <span class="arabic">ال</span>${fn}).`;
+        if (opt.ok) { pScore += 1; $('poss-score').textContent = String(pScore); pFb.className = 'feedback-box show ok'; pFb.innerHTML = `<strong>מדויק! ✓</strong> ${rule}`; }
+        else {
+          btn.classList.add('wrong'); pFb.className = 'feedback-box show err'; pFb.innerHTML = '<strong>לא מדויק.</strong>';
+          const why = opt.kind === 'al'
+            ? 'שם עם כינוי קניין הוא כבר מיודע — לא מוסיפים <span class="arabic">ال</span>!<br>'
+            : opt.kind === 'ta'
+              ? 'בשם עצם בנקבה שמסתיים ב-<span class="arabic">ة</span>, היא הופכת ל-<span class="arabic">ت</span> לפני הסיומת.<br>'
+              : `בחרתם <span class="arabic">${opt.ar}</span> (${noun.art} ${findPoss(opt.key).label}).<br>`;
+          showHintCard('💡 הסבר כינוי השייכות הנכון', why + rule);
         }
-        possNextBtn.textContent = possCurrent + 1 < possQueue.length ? 'לשאלה הבאה ←' : 'לסיכום הסבב ←';
-        possNextBtn.style.display = 'inline-flex';
+        pNext.textContent = pIdx + 1 < pQueue.length ? 'לשאלה הבאה ←' : 'לסיכום הסבב ←';
+        pNext.style.display = 'inline-flex';
       });
-      possOptionsEl.appendChild(btn);
+      optsBox.appendChild(btn);
     });
   }
 
-  possNextBtn.addEventListener('click', () => {
+  pNext.addEventListener('click', () => {
     hideHintCard();
-    if (possCurrent + 1 < possQueue.length) {
-      possCurrent += 1;
-      renderPossQuestion();
-    } else {
-      possProgressEl.style.width = '100%';
-      possCardEl.style.display = 'none';
-      possDoneText.textContent = `עניתם נכון על ${possScore} מתוך ${possQueue.length} שאלות.`;
-      possDoneBanner.classList.add('show');
-    }
+    if (pIdx + 1 < pQueue.length) { pIdx += 1; renderPoss(); }
+    else finishRound($('poss-progress'), pCard, $('poss-done-banner'), $('poss-done-text'), `עניתם נכון על ${pScore} מתוך ${pQueue.length} שאלות.`);
   });
-  document.querySelectorAll('#poss-gender-group .pill-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('#poss-gender-group .pill-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      possGender = btn.dataset.gender;
-      startPossGame();
-    });
-  });
-  possCountEl.addEventListener('change', startPossGame);
-  $('poss-restart-btn').addEventListener('click', startPossGame);
-  $('poss-done-restart').addEventListener('click', startPossGame);
+  bindPills('poss-gender-group', btn => { pGender = btn.dataset.gender; startPoss(); });
+  pCount.addEventListener('change', startPoss);
+  on('poss-restart-btn', 'click', startPoss); on('poss-done-restart', 'click', startPoss);
 
-  // ---------- 8. דף הסבר כינויי שייכות ----------
-  const possGuideNounSelect = $('poss-guide-noun-select');
-  const possGuideMeta = $('poss-guide-meta');
-  const possGuideCol = $('poss-guide-col');
-  const possGuideTbody = $('poss-guide-tbody');
-
+  // ---------- 10. דף הסבר כינויי שייכות ----------
+  const pgSel = $('poss-guide-noun-select');
+  function renderPossGuide() {
+    const n = POSS_NOUNS[Number(pgSel.value) || 0];
+    $('poss-guide-col').innerHTML = `<span class="arabic" style="font-size:1.3rem;">${n.base}</span>`;
+    $('poss-guide-meta').innerHTML = n.g === 'm' ? `זכר · <span class="arabic">${n.base}</span> (ללא <span class="arabic">ال</span>)` : 'נקבה · <span class="arabic">ة ← ت</span> לפני הסיומת';
+    $('poss-guide-tbody').innerHTML = POSS_SUFFIXES.map(s =>
+      `<tr><td style="font-weight:700;">${s.label}</td><td class="suf-cell">${s.display}</td>` +
+      `<td class="ar-cell">${possHtml(n, s.key)}</td><td style="color:var(--text-muted);font-weight:600;">${n.art} ${s.label}</td></tr>`
+    ).join('');
+  }
   function initPossGuide() {
-    possGuideNounSelect.innerHTML = POSS_NOUNS.map((n, idx) =>
-      `<option value="${idx}">${n.base} – ${n.he} (${n.g === 'm' ? 'זכר' : 'נקבה'})</option>`
-    ).join('');
-    renderPossGuideTable();
+    pgSel.innerHTML = POSS_NOUNS.map((n, i) => `<option value="${i}">${n.base} – ${n.he} (${n.g === 'm' ? 'זכר' : 'נקבה'})</option>`).join('');
+    renderPossGuide();
   }
+  pgSel.addEventListener('change', renderPossGuide);
 
-  function renderPossGuideTable() {
-    const noun = POSS_NOUNS[Number(possGuideNounSelect.value) || 0];
-    possGuideCol.innerHTML = `<span class="arabic" style="font-size:1.3rem;">${noun.base}</span>`;
-    possGuideMeta.innerHTML = noun.g === 'm'
-      ? `זכר · <span class="arabic">${noun.base}</span> (ללא <span class="arabic">ال</span>)`
-      : `נקבה · <span class="arabic">ة ← ت</span> לפני הסיומת`;
-    possGuideTbody.innerHTML = POSS_SUFFIXES.map(s => `
-      <tr>
-        <td style="font-weight:700;">${s.label}</td>
-        <td class="suf-cell">${s.display}</td>
-        <td class="ar-cell">${possHtml(noun, s.key)}</td>
-        <td style="color:var(--text-muted); font-weight:600;">${noun.art} ${s.label}</td>
-      </tr>
-    `).join('');
-  }
-  possGuideNounSelect.addEventListener('change', renderPossGuideTable);
+  // ---------- 11. תרגום משפטים (בנק מילים בעברית) ----------
+  const stCat = $('st-cat'), stCount = $('st-count'), stHintChk = $('st-show-hint'), stCard = $('st-card');
+  const stAns = $('st-answer-zone'), stBankEl = $('st-bank-zone'), stCheck = $('st-check-btn'), stClear = $('st-clear-btn');
+  const stFb = $('st-feedback'), stNext = $('st-next-btn');
+  let stQueue = [], stIdx = 0, stScore = 0, stDone = false, stBank = [], stSel = [];
 
-  // ---------- 9. משחק תרגום משפטים עם בנק מילים בעברית ----------
-  const stCatEl = $('st-cat');
-  const stCountEl = $('st-count');
-  const stShowHintEl = $('st-show-hint');
-  const stIdxEl = $('st-idx');
-  const stTotalEl = $('st-total');
-  const stScoreEl = $('st-score');
-  const stProgressEl = $('st-progress');
-  const stBadgeCat = $('st-badge-cat');
-  const stPromptEl = $('st-prompt');
-  const stHintLine = $('st-hint-line');
-  const stAnswerZone = $('st-answer-zone');
-  const stBankZone = $('st-bank-zone');
-  const stCheckBtn = $('st-check-btn');
-  const stClearBtn = $('st-clear-btn');
-  const stFeedbackEl = $('st-feedback');
-  const stNextBtn = $('st-next-btn');
-  const stCardEl = $('st-card');
-  const stDoneBanner = $('st-done-banner');
-  const stDoneText = $('st-done-text');
-
-  let stQueue = [], stCurrent = 0, stScore = 0, stAnswered = false;
-  let stBank = [];     // [{ id, text }]
-  let stSelected = []; // [bankIndex]
-
-  function startSentTransGame() {
+  function startSentTrans() {
     hideHintCard();
-    let pool = shuffle(SENTENCE_TRANS.filter(s => stCatEl.value === 'all' || s.cat === stCatEl.value));
-    if (stCountEl.value !== 'all') pool = pool.slice(0, Number(stCountEl.value));
-    stQueue = pool;
-    stCurrent = 0;
-    stScore = 0;
-    stAnswered = false;
-    stScoreEl.textContent = '0';
-    stDoneBanner.classList.remove('show');
-    stCardEl.style.display = 'block';
-    renderSentTransQuestion();
+    let pool = shuffle(SENTENCE_TRANS.filter(s => stCat.value === 'all' || s.cat === stCat.value));
+    if (stCount.value !== 'all') pool = pool.slice(0, Number(stCount.value));
+    stQueue = pool; stIdx = 0; stScore = 0; stDone = false;
+    $('st-score').textContent = '0'; $('st-done-banner').classList.remove('show'); stCard.style.display = 'block';
+    if (!stQueue.length) {
+      $('st-idx').textContent = '0'; $('st-total').textContent = '0';
+      $('st-prompt').textContent = 'אין משפטים בסינון הזה'; stAns.innerHTML = ''; stBankEl.innerHTML = '';
+      stCheck.disabled = true; stClear.disabled = true; resetFeedback(stFb, stNext); return;
+    }
+    renderSentTrans();
   }
 
-  function renderSentBuilderZones() {
-    const usedSet = new Set(stSelected);
-
-    // Answer zone
-    stAnswerZone.innerHTML = '';
-    if (!stSelected.length) {
-      const ph = document.createElement('span');
-      ph.className = 'answer-placeholder';
+  function renderBuilderZones() {
+    const used = new Set(stSel);
+    stAns.innerHTML = '';
+    if (!stSel.length) {
+      const ph = document.createElement('span'); ph.className = 'answer-placeholder';
       ph.textContent = 'לחצו על מילים למטה כדי להרכיב את התרגום בעברית (לחיצה על מילה כאן תחזיר אותה למטה)';
-      stAnswerZone.appendChild(ph);
+      stAns.appendChild(ph);
     } else {
-      stSelected.forEach((bankIdx, pos) => {
+      stSel.forEach((bi, pos) => {
         const chip = document.createElement('button');
-        chip.type = 'button';
-        chip.className = 'word-chip selected';
-        chip.textContent = stBank[bankIdx].text;
-        chip.disabled = stAnswered;
-        chip.addEventListener('click', () => {
-          if (stAnswered) return;
-          stSelected.splice(pos, 1);
-          renderSentBuilderZones();
-        });
-        stAnswerZone.appendChild(chip);
+        chip.type = 'button'; chip.className = 'word-chip selected'; chip.textContent = stBank[bi].text; chip.disabled = stDone;
+        chip.addEventListener('click', () => { if (!stDone) { stSel.splice(pos, 1); renderBuilderZones(); } });
+        stAns.appendChild(chip);
       });
     }
-
-    // Bank zone
-    stBankZone.innerHTML = '';
-    stBank.forEach((item, bankIdx) => {
+    stBankEl.innerHTML = '';
+    stBank.forEach((item, bi) => {
       const chip = document.createElement('button');
-      chip.type = 'button';
-      chip.className = 'word-chip' + (usedSet.has(bankIdx) ? ' used' : '');
-      chip.textContent = item.text;
-      chip.disabled = stAnswered || usedSet.has(bankIdx);
-      chip.addEventListener('click', () => {
-        if (stAnswered || usedSet.has(bankIdx)) return;
-        stSelected.push(bankIdx);
-        renderSentBuilderZones();
-      });
-      stBankZone.appendChild(chip);
+      chip.type = 'button'; chip.className = 'word-chip' + (used.has(bi) ? ' used' : '');
+      chip.textContent = item.text; chip.disabled = stDone || used.has(bi);
+      chip.addEventListener('click', () => { if (!stDone && !used.has(bi)) { stSel.push(bi); renderBuilderZones(); } });
+      stBankEl.appendChild(chip);
     });
   }
 
-  function renderSentTransQuestion() {
-    const item = stQueue[stCurrent];
-    stAnswered = false;
-    stSelected = [];
-    stBank = shuffle([...item.he, ...item.dist].map((text, id) => ({ id, text })));
-
-    stIdxEl.textContent = String(stCurrent + 1);
-    stTotalEl.textContent = String(stQueue.length);
-    stProgressEl.style.width = ((stCurrent / stQueue.length) * 100) + '%';
-    stBadgeCat.textContent = SENT_CAT_LABELS[item.cat] || '';
-    stPromptEl.textContent = item.ar;
-
-    stHintLine.innerHTML = `רמז: ${item.hint}`;
-    stHintLine.style.display = stShowHintEl.checked ? 'block' : 'none';
-
-    stAnswerZone.className = 'answer-zone';
-    stFeedbackEl.className = 'feedback-box';
-    stFeedbackEl.innerHTML = '';
-    stCheckBtn.disabled = false;
-    stClearBtn.disabled = false;
-    stNextBtn.style.display = 'none';
-
-    renderSentBuilderZones();
+  function renderSentTrans() {
+    const it = stQueue[stIdx]; stDone = false; stSel = [];
+    stBank = shuffle([...it.he, ...it.dist].map((text, id) => ({ id, text })));
+    $('st-idx').textContent = String(stIdx + 1); $('st-total').textContent = String(stQueue.length);
+    $('st-progress').style.width = ((stIdx / stQueue.length) * 100) + '%';
+    $('st-badge-cat').textContent = SENT_CAT_LABELS[it.cat] || '';
+    $('st-prompt').textContent = it.ar;
+    const hLine = $('st-hint-line'); hLine.innerHTML = `רמז: ${it.hint}`; hLine.style.display = stHintChk.checked ? 'block' : 'none';
+    stAns.className = 'answer-zone'; stCheck.disabled = false; stClear.disabled = false;
+    resetFeedback(stFb, stNext);
+    renderBuilderZones();
   }
 
-  stCheckBtn.addEventListener('click', () => {
-    if (stAnswered) return;
-    if (!stSelected.length) {
-      showHintCard('💡 לא נבחרו מילים', 'לחצו על המילים מבנק המילים כדי להרכיב את התרגום בעברית לפני הלחיצה על "בדיקה".');
-      return;
-    }
-
-    const item = stQueue[stCurrent];
-    const userAnswer = stSelected.map(i => stBank[i].text).join(' ').trim();
-    const correctAnswer = item.he.join(' ').trim();
-    const isCorrect = userAnswer === correctAnswer;
-
-    stAnswered = true;
-    stCheckBtn.disabled = true;
-    stClearBtn.disabled = true;
-    renderSentBuilderZones();
-
-    if (isCorrect) {
-      stScore += 1;
-      stScoreEl.textContent = String(stScore);
-      stAnswerZone.classList.add('ok');
-      stFeedbackEl.className = 'feedback-box show ok';
-      stFeedbackEl.innerHTML = `<strong>מדויק! ✓</strong> ${correctAnswer}<br>${item.note}`;
+  stCheck.addEventListener('click', () => {
+    if (stDone) return;
+    if (!stSel.length) { showHintCard('💡 לא נבחרו מילים', 'לחצו על המילים מבנק המילים כדי להרכיב את התרגום בעברית לפני הבדיקה.'); return; }
+    const it = stQueue[stIdx];
+    const userAns = stSel.map(i => stBank[i].text).join(' ').trim();
+    const okAns = it.he.join(' ').trim();
+    stDone = true; stCheck.disabled = true; stClear.disabled = true;
+    renderBuilderZones();
+    if (userAns === okAns) {
+      stScore += 1; $('st-score').textContent = String(stScore); stAns.classList.add('ok');
+      stFb.className = 'feedback-box show ok'; stFb.innerHTML = `<strong>מדויק! ✓</strong> ${okAns}<br>${it.note}`;
     } else {
-      stAnswerZone.classList.add('err');
-      stFeedbackEl.className = 'feedback-box show err';
-      stFeedbackEl.innerHTML = `<strong>לא מדויק.</strong> התרגום הנכון: <strong>${correctAnswer}</strong>`;
-      showHintCard(
-        '💡 התרגום הנכון והסבר',
-        `<strong>התרגום הנכון:</strong> ${correctAnswer}<br><strong>בחרתם:</strong> ${userAnswer}<br><strong>הסבר:</strong> ${item.note} (${item.hint})`
-      );
+      stAns.classList.add('err'); stFb.className = 'feedback-box show err';
+      stFb.innerHTML = `<strong>לא מדויק.</strong> התרגום הנכון: <strong>${okAns}</strong>`;
+      showHintCard('💡 התרגום הנכון והסבר', `<strong>התרגום הנכון:</strong> ${okAns}<br><strong>בחרתם:</strong> ${userAns}<br><strong>הסבר:</strong> ${it.note} (${it.hint})`);
     }
-
-    stNextBtn.textContent = stCurrent + 1 < stQueue.length ? 'למשפט הבא ←' : 'לסיכום הסבב ←';
-    stNextBtn.style.display = 'inline-flex';
+    stNext.textContent = stIdx + 1 < stQueue.length ? 'למשפט הבא ←' : 'לסיכום הסבב ←';
+    stNext.style.display = 'inline-flex';
   });
-
-  stClearBtn.addEventListener('click', () => {
-    if (stAnswered) return;
-    stSelected = [];
-    renderSentBuilderZones();
-  });
-
-  stNextBtn.addEventListener('click', () => {
+  stClear.addEventListener('click', () => { if (!stDone) { stSel = []; renderBuilderZones(); } });
+  stNext.addEventListener('click', () => {
     hideHintCard();
-    if (stCurrent + 1 < stQueue.length) {
-      stCurrent += 1;
-      renderSentTransQuestion();
-    } else {
-      stProgressEl.style.width = '100%';
-      stCardEl.style.display = 'none';
-      stDoneText.textContent = `תרגמתם נכון ${stScore} מתוך ${stQueue.length} משפטים.`;
-      stDoneBanner.classList.add('show');
+    if (stIdx + 1 < stQueue.length) { stIdx += 1; renderSentTrans(); }
+    else finishRound($('st-progress'), stCard, $('st-done-banner'), $('st-done-text'), `תרגמתם נכון ${stScore} מתוך ${stQueue.length} משפטים.`);
+  });
+  stHintChk.addEventListener('change', () => { $('st-hint-line').style.display = stHintChk.checked ? 'block' : 'none'; });
+  stCat.addEventListener('change', startSentTrans); stCount.addEventListener('change', startSentTrans);
+  on('st-restart-btn', 'click', startSentTrans); on('st-done-restart', 'click', startSentTrans);
+
+  // ---------- 12. שינוי מין וגוף ----------
+  const smType = $('sm-type'), smCount = $('sm-count'), smTransChk = $('sm-show-trans');
+  const smCard = $('sm-card'), smFb = $('sm-feedback'), smNext = $('sm-next-btn');
+  let smQueue = [], smIdx = 0, smScore = 0, smDone = false;
+
+  function startSentMorph() {
+    hideHintCard();
+    let pool = shuffle(MORPH_ITEMS.filter(m => smType.value === 'all' || m.type === smType.value));
+    if (smCount.value !== 'all') pool = pool.slice(0, Number(smCount.value));
+    smQueue = pool; smIdx = 0; smScore = 0; smDone = false;
+    $('sm-score').textContent = '0'; $('sm-done-banner').classList.remove('show'); smCard.style.display = 'block';
+    if (!smQueue.length) {
+      $('sm-idx').textContent = '0'; $('sm-total').textContent = '0';
+      $('sm-prompt').textContent = 'אין שאלות בסינון הזה'; $('sm-options').innerHTML = '';
+      resetFeedback(smFb, smNext); return;
     }
-  });
-
-  stShowHintEl.addEventListener('change', () => {
-    stHintLine.style.display = stShowHintEl.checked ? 'block' : 'none';
-  });
-  stCatEl.addEventListener('change', startSentTransGame);
-  stCountEl.addEventListener('change', startSentTransGame);
-  $('st-restart-btn').addEventListener('click', startSentTransGame);
-  $('st-done-restart').addEventListener('click', startSentTransGame);
-
-  // ---------- 10. משחק שינוי מין / גוף ----------
-  const smTypeEl = $('sm-type');
-  const smCountEl = $('sm-count');
-  const smShowTransEl = $('sm-show-trans');
-  const smIdxEl = $('sm-idx');
-  const smTotalEl = $('sm-total');
-  const smScoreEl = $('sm-score');
-  const smProgressEl = $('sm-progress');
-  const smBadgeFrom = $('sm-badge-from');
-  const smBadgeTo = $('sm-badge-to');
-  const smInstructionEl = $('sm-instruction');
-  const smPromptEl = $('sm-prompt');
-  const smTransEl = $('sm-translation');
-  const smOptionsEl = $('sm-options');
-  const smFeedbackEl = $('sm-feedback');
-  const smNextBtn = $('sm-next-btn');
-  const smCardEl = $('sm-card');
-  const smDoneBanner = $('sm-done-banner');
-  const smDoneText = $('sm-done-text');
-
-  let smQueue = [], smCurrent = 0, smScore = 0, smAnswered = false;
-
-  function startSentMorphGame() {
-    hideHintCard();
-    let pool = shuffle(MORPH_ITEMS.filter(m => smTypeEl.value === 'all' || m.type === smTypeEl.value));
-    if (smCountEl.value !== 'all') pool = pool.slice(0, Number(smCountEl.value));
-    smQueue = pool;
-    smCurrent = 0;
-    smScore = 0;
-    smAnswered = false;
-    smScoreEl.textContent = '0';
-    smDoneBanner.classList.remove('show');
-    smCardEl.style.display = 'block';
-    renderSentMorphQuestion();
+    renderSentMorph();
   }
 
-  function renderSentMorphQuestion() {
-    const item = smQueue[smCurrent];
-    smAnswered = false;
-    smIdxEl.textContent = String(smCurrent + 1);
-    smTotalEl.textContent = String(smQueue.length);
-    smProgressEl.style.width = ((smCurrent / smQueue.length) * 100) + '%';
-    smBadgeFrom.textContent = `מקור: ${item.from}`;
-    smBadgeTo.textContent = `יעד: ${item.to}`;
-    smInstructionEl.textContent = item.instr;
-    smPromptEl.textContent = item.ar;
-    smTransEl.textContent = smShowTransEl.checked ? `תרגום המקור: ${item.he}` : '';
-    smTransEl.style.display = smShowTransEl.checked ? 'block' : 'none';
-    smFeedbackEl.className = 'feedback-box';
-    smFeedbackEl.innerHTML = '';
-    smNextBtn.style.display = 'none';
+  function renderSentMorph() {
+    const it = smQueue[smIdx]; smDone = false;
+    $('sm-idx').textContent = String(smIdx + 1); $('sm-total').textContent = String(smQueue.length);
+    $('sm-progress').style.width = ((smIdx / smQueue.length) * 100) + '%';
+    $('sm-badge-from').textContent = `מקור: ${it.from}`; $('sm-badge-to').textContent = `יעד: ${it.to}`;
+    $('sm-instruction').textContent = it.instr; $('sm-prompt').textContent = it.ar;
+    const tEl = $('sm-translation');
+    tEl.textContent = smTransChk.checked ? `תרגום המקור: ${it.he}` : '';
+    tEl.style.display = smTransChk.checked ? 'block' : 'none';
+    resetFeedback(smFb, smNext);
 
-    const seen = new Set([item.correct]);
-    const opts = [{ text: item.correct, isCorrect: true }];
-    item.wrong.forEach(w => {
-      if (!seen.has(w)) {
-        seen.add(w);
-        opts.push({ text: w, isCorrect: false });
-      }
-    });
-
-    smOptionsEl.innerHTML = '';
+    const seen = new Set([it.correct]), opts = [{ text: it.correct, ok: true }];
+    it.wrong.forEach(w => { if (!seen.has(w)) { seen.add(w); opts.push({ text: w, ok: false }); } });
+    const optsBox = $('sm-options'); optsBox.innerHTML = '';
     shuffle(opts).forEach(opt => {
       const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'opt-btn ar-opt morph-opt';
-      btn.textContent = opt.text;
-      btn.dataset.correct = opt.isCorrect ? '1' : '0';
+      btn.type = 'button'; btn.className = 'opt-btn ar-opt morph-opt'; btn.textContent = opt.text;
+      btn.dataset.ok = opt.ok ? '1' : '0';
       btn.addEventListener('click', () => {
-        if (smAnswered) return;
-        smAnswered = true;
-        smOptionsEl.querySelectorAll('.opt-btn').forEach(b => {
-          b.disabled = true;
-          if (b.dataset.correct === '1') b.classList.add('correct');
-        });
-        const expHtml = `<strong>תשובה נכונה:</strong> <span class="arabic">${item.correct}</span><br><strong>הסבר:</strong> ${item.note}`;
-        if (opt.isCorrect) {
-          smScore += 1;
-          smScoreEl.textContent = String(smScore);
-          smFeedbackEl.className = 'feedback-box show ok';
-          smFeedbackEl.innerHTML = `<strong>מדויק! ✓</strong> ${item.note}`;
-        } else {
-          btn.classList.add('wrong');
-          smFeedbackEl.className = 'feedback-box show err';
-          smFeedbackEl.innerHTML = '<strong>לא מדויק.</strong>';
-          showHintCard('💡 למה זו טעות ומה התשובה הנכונה', expHtml);
-        }
-        smNextBtn.textContent = smCurrent + 1 < smQueue.length ? 'לשאלה הבאה ←' : 'לסיכום הסבב ←';
-        smNextBtn.style.display = 'inline-flex';
+        if (smDone) return; smDone = true;
+        optsBox.querySelectorAll('.opt-btn').forEach(b => { b.disabled = true; if (b.dataset.ok === '1') b.classList.add('correct'); });
+        if (opt.ok) { smScore += 1; $('sm-score').textContent = String(smScore); smFb.className = 'feedback-box show ok'; smFb.innerHTML = `<strong>מדויק! ✓</strong> ${it.note}`; }
+        else { btn.classList.add('wrong'); smFb.className = 'feedback-box show err'; smFb.innerHTML = '<strong>לא מדויק.</strong>'; showHintCard('💡 למה זו טעות ומה התשובה הנכונה', `<strong>תשובה נכונה:</strong> <span class="arabic">${it.correct}</span><br><strong>הסבר:</strong> ${it.note}`); }
+        smNext.textContent = smIdx + 1 < smQueue.length ? 'לשאלה הבאה ←' : 'לסיכום הסבב ←';
+        smNext.style.display = 'inline-flex';
       });
-      smOptionsEl.appendChild(btn);
+      optsBox.appendChild(btn);
     });
   }
 
-  smNextBtn.addEventListener('click', () => {
+  smNext.addEventListener('click', () => {
     hideHintCard();
-    if (smCurrent + 1 < smQueue.length) {
-      smCurrent += 1;
-      renderSentMorphQuestion();
-    } else {
-      smProgressEl.style.width = '100%';
-      smCardEl.style.display = 'none';
-      smDoneText.textContent = `המרתם נכון ${smScore} מתוך ${smQueue.length} משפטים.`;
-      smDoneBanner.classList.add('show');
-    }
+    if (smIdx + 1 < smQueue.length) { smIdx += 1; renderSentMorph(); }
+    else finishRound($('sm-progress'), smCard, $('sm-done-banner'), $('sm-done-text'), `המרתם נכון ${smScore} מתוך ${smQueue.length} משפטים.`);
   });
-  smShowTransEl.addEventListener('change', () => {
-    if (smQueue[smCurrent]) {
-      smTransEl.textContent = smShowTransEl.checked ? `תרגום המקור: ${smQueue[smCurrent].he}` : '';
-      smTransEl.style.display = smShowTransEl.checked ? 'block' : 'none';
-    }
+  smTransChk.addEventListener('change', () => {
+    if (smQueue[smIdx]) { const el = $('sm-translation'); el.textContent = smTransChk.checked ? `תרגום המקור: ${smQueue[smIdx].he}` : ''; el.style.display = smTransChk.checked ? 'block' : 'none'; }
   });
-  smTypeEl.addEventListener('change', startSentMorphGame);
-  smCountEl.addEventListener('change', startSentMorphGame);
-  $('sm-restart-btn').addEventListener('click', startSentMorphGame);
-  $('sm-done-restart').addEventListener('click', startSentMorphGame);
+  smType.addEventListener('change', startSentMorph); smCount.addEventListener('change', startSentMorph);
+  on('sm-restart-btn', 'click', startSentMorph); on('sm-done-restart', 'click', startSentMorph);
 
-  // ---------- 11. משחק הטיות הפועל בעבר ----------
-  const vcSourceEl = $('vc-source');
-  const vcCountEl = $('vc-count');
-  const vcIdxEl = $('vc-idx');
-  const vcTotalEl = $('vc-total');
-  const vcScoreEl = $('vc-score');
-  const vcProgressEl = $('vc-progress');
-  const vcBadgeBinyan = $('vc-badge-binyan');
-  const vcBadgeSrc = $('vc-badge-src');
-  const vcPromptEl = $('vc-prompt');
-  const vcSubEl = $('vc-sub');
-  const vcOptionsEl = $('vc-options');
-  const vcFeedbackEl = $('vc-feedback');
-  const vcNextBtn = $('vc-next-btn');
-  const vcCardEl = $('vc-card');
-  const vcDoneBanner = $('vc-done-banner');
-  const vcDoneText = $('vc-done-text');
-  let vcQueue = [], vcCurrent = 0, vcScore = 0, vcAnswered = false;
+  // ---------- 13. הטיות הפועל בעבר ----------
+  const vcSrc = $('vc-source'), vcCount = $('vc-count'), vcCard = $('vc-card'), vcFb = $('vc-feedback'), vcNext = $('vc-next-btn');
+  let vcQueue = [], vcIdx = 0, vcScore = 0, vcDone = false;
 
-  function startVerbConjGame() {
+  function startVerbConj() {
     hideHintCard();
-    const allPairs = [];
-    getFilteredVerbs(vcSourceEl.value).forEach(verb =>
-      PRONOUNS.forEach((pron, pIdx) => allPairs.push({ verb, pron, pIdx }))
-    );
-    vcQueue = shuffle(allPairs).slice(0, Math.min(Number(vcCountEl.value), allPairs.length));
-    vcCurrent = 0;
-    vcScore = 0;
-    vcAnswered = false;
-    vcScoreEl.textContent = '0';
-    vcDoneBanner.classList.remove('show');
-    vcCardEl.style.display = 'block';
-    if (!vcQueue.length) {
-      vcPromptEl.textContent = 'אין פעלים בסינון הזה';
-      vcOptionsEl.innerHTML = '';
-      return;
-    }
-    renderVerbConjQuestion();
+    const pairs = [];
+    getFilteredVerbs(vcSrc.value).forEach(verb => PRONOUNS.forEach((pron, pIdx) => pairs.push({ verb, pron, pIdx })));
+    vcQueue = shuffle(pairs).slice(0, Math.min(Number(vcCount.value), pairs.length));
+    vcIdx = 0; vcScore = 0; vcDone = false;
+    $('vc-score').textContent = '0'; $('vc-done-banner').classList.remove('show'); vcCard.style.display = 'block';
+    if (!vcQueue.length) { $('vc-idx').textContent = '0'; $('vc-total').textContent = '0'; $('vc-prompt').textContent = 'אין פעלים בסינון הזה'; $('vc-options').innerHTML = ''; resetFeedback(vcFb, vcNext); return; }
+    renderVerbConj();
   }
 
-  function renderVerbConjQuestion() {
-    const { verb, pron, pIdx } = vcQueue[vcCurrent];
-    const binyan = BINYAN_BY_NUM[verb.b];
-    vcAnswered = false;
-    vcIdxEl.textContent = String(vcCurrent + 1);
-    vcTotalEl.textContent = String(vcQueue.length);
-    vcProgressEl.style.width = ((vcCurrent / vcQueue.length) * 100) + '%';
-    vcBadgeBinyan.innerHTML = `בניין <span class="arabic">${binyan.name}</span>`;
-    vcBadgeSrc.textContent = VERB_SRC_LABELS[verb.src];
-    vcPromptEl.textContent = verb.he[pIdx];
-    vcSubEl.innerHTML = `בסיס הפועל: <span class="arabic">${verb.stem + FATHA}</span> (${verb.baseHe})`;
-    vcFeedbackEl.className = 'feedback-box';
-    vcFeedbackEl.innerHTML = '';
-    vcNextBtn.style.display = 'none';
+  function renderVerbConj() {
+    const { verb, pron, pIdx } = vcQueue[vcIdx]; vcDone = false;
+    $('vc-idx').textContent = String(vcIdx + 1); $('vc-total').textContent = String(vcQueue.length);
+    $('vc-progress').style.width = ((vcIdx / vcQueue.length) * 100) + '%';
+    $('vc-badge-binyan').innerHTML = `בניין <span class="arabic">${BINYAN_BY_NUM[verb.b].name}</span>`;
+    $('vc-badge-src').textContent = VERB_SRC_LABELS[verb.src];
+    $('vc-prompt').textContent = verb.he[pIdx];
+    $('vc-sub').innerHTML = `בסיס הפועל: <span class="arabic">${verb.stem + FATHA}</span> (${verb.baseHe})`;
+    resetFeedback(vcFb, vcNext);
 
-    const chosenKeys = [pron.key];
-    shuffle(pron.confusers).slice(0, 2).forEach(k => { if (!chosenKeys.includes(k)) chosenKeys.push(k); });
-    shuffle(PRONOUNS.map(p => p.key)).forEach(k => { if (chosenKeys.length < 4 && !chosenKeys.includes(k)) chosenKeys.push(k); });
+    const keys = [pron.key];
+    shuffle(pron.confusers).slice(0, 2).forEach(k => { if (!keys.includes(k)) keys.push(k); });
+    shuffle(PRONOUNS.map(p => p.key)).forEach(k => { if (keys.length < 4 && !keys.includes(k)) keys.push(k); });
 
-    vcOptionsEl.innerHTML = '';
-    shuffle(chosenKeys.map(k => ({ pron: findPronoun(k), arText: conjPlain(verb.stem, k), isCorrect: k === pron.key }))).forEach(opt => {
+    const optsBox = $('vc-options'); optsBox.innerHTML = '';
+    shuffle(keys.map(k => ({ pron: findPronoun(k), ar: conjPlain(verb.stem, k), ok: k === pron.key }))).forEach(opt => {
       const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'opt-btn ar-opt';
-      btn.textContent = opt.arText;
-      btn.dataset.correct = opt.isCorrect ? '1' : '0';
+      btn.type = 'button'; btn.className = 'opt-btn ar-opt'; btn.textContent = opt.ar;
+      btn.dataset.ok = opt.ok ? '1' : '0';
       btn.addEventListener('click', () => {
-        if (vcAnswered) return;
-        vcAnswered = true;
-        vcOptionsEl.querySelectorAll('.opt-btn').forEach(b => {
-          b.disabled = true;
-          if (b.dataset.correct === '1') b.classList.add('correct');
-        });
-        const ruleText = `גוף <strong>${pron.he}</strong> (<span class="arabic">${pron.ar}</span>) ← סיומת <span class="arabic suf-hl">${pron.sufDisplay}</span><br>צורה נכונה: <strong class="arabic">${conjHtml(verb.stem, pron.key)}</strong> (${verb.he[pIdx]})`;
-        if (opt.isCorrect) {
-          vcScore += 1;
-          vcScoreEl.textContent = String(vcScore);
-          vcFeedbackEl.className = 'feedback-box show ok';
-          vcFeedbackEl.innerHTML = `<strong>מדויק! ✓</strong> ${ruleText}`;
-        } else {
-          btn.classList.add('wrong');
+        if (vcDone) return; vcDone = true;
+        optsBox.querySelectorAll('.opt-btn').forEach(b => { b.disabled = true; if (b.dataset.ok === '1') b.classList.add('correct'); });
+        const rule = `גוף <strong>${pron.he}</strong> (<span class="arabic">${pron.ar}</span>) ← סיומת <span class="arabic suf-hl">${pron.sufDisplay}</span><br>צורה נכונה: <strong class="arabic">${conjHtml(verb.stem, pron.key)}</strong> (${verb.he[pIdx]})`;
+        if (opt.ok) { vcScore += 1; $('vc-score').textContent = String(vcScore); vcFb.className = 'feedback-box show ok'; vcFb.innerHTML = `<strong>מדויק! ✓</strong> ${rule}`; }
+        else {
+          btn.classList.add('wrong'); vcFb.className = 'feedback-box show err'; vcFb.innerHTML = '<strong>לא מדויק.</strong>';
           const chosenHe = verb.he[PRONOUNS.findIndex(p => p.key === opt.pron.key)];
-          vcFeedbackEl.className = 'feedback-box show err';
-          vcFeedbackEl.innerHTML = '<strong>לא מדויק.</strong>';
-          showHintCard('💡 ההטיה הנכונה בעבר', `בחרתם <span class="arabic">${opt.arText}</span> (${chosenHe} – ${opt.pron.he}).<br>${ruleText}`);
+          showHintCard('💡 ההטיה הנכונה בעבר', `בחרתם <span class="arabic">${opt.ar}</span> (${chosenHe} – ${opt.pron.he}).<br>${rule}`);
         }
-        vcNextBtn.textContent = vcCurrent + 1 < vcQueue.length ? 'לשאלה הבאה ←' : 'לסיכום הסבב ←';
-        vcNextBtn.style.display = 'inline-flex';
+        vcNext.textContent = vcIdx + 1 < vcQueue.length ? 'לשאלה הבאה ←' : 'לסיכום הסבב ←';
+        vcNext.style.display = 'inline-flex';
       });
-      vcOptionsEl.appendChild(btn);
+      optsBox.appendChild(btn);
     });
   }
 
-  vcNextBtn.addEventListener('click', () => {
+  vcNext.addEventListener('click', () => {
     hideHintCard();
-    if (vcCurrent + 1 < vcQueue.length) {
-      vcCurrent += 1;
-      renderVerbConjQuestion();
-    } else {
-      vcProgressEl.style.width = '100%';
-      vcCardEl.style.display = 'none';
-      vcDoneText.textContent = `עניתם נכון על ${vcScore} מתוך ${vcQueue.length} הטיות.`;
-      vcDoneBanner.classList.add('show');
-    }
+    if (vcIdx + 1 < vcQueue.length) { vcIdx += 1; renderVerbConj(); }
+    else finishRound($('vc-progress'), vcCard, $('vc-done-banner'), $('vc-done-text'), `עניתם נכון על ${vcScore} מתוך ${vcQueue.length} הטיות.`);
   });
-  vcSourceEl.addEventListener('change', startVerbConjGame);
-  vcCountEl.addEventListener('change', startVerbConjGame);
-  $('vc-restart-btn').addEventListener('click', startVerbConjGame);
-  $('vc-done-restart').addEventListener('click', startVerbConjGame);
+  vcSrc.addEventListener('change', startVerbConj); vcCount.addEventListener('change', startVerbConj);
+  on('vc-restart-btn', 'click', startVerbConj); on('vc-done-restart', 'click', startVerbConj);
 
-  // ---------- 12. משחק זיהוי בניין ----------
-  const vbSourceEl = $('vb-source');
-  const vbPersonModeEl = $('vb-person-mode');
-  const vbCountEl = $('vb-count');
-  const vbShowTrans = $('vb-show-trans');
-  const vbIdxEl = $('vb-idx');
-  const vbTotalEl = $('vb-total');
-  const vbScoreEl = $('vb-score');
-  const vbProgressEl = $('vb-progress');
-  const vbBadgePron = $('vb-badge-pron');
-  const vbBadgeSrc = $('vb-badge-src');
-  const vbPromptEl = $('vb-prompt');
-  const vbTransEl = $('vb-translation');
-  const vbOptionsEl = $('vb-options');
-  const vbFeedbackEl = $('vb-feedback');
-  const vbNextBtn = $('vb-next-btn');
-  const vbCardEl = $('vb-card');
-  const vbDoneBanner = $('vb-done-banner');
-  const vbDoneText = $('vb-done-text');
-  let vbQueue = [], vbCurrent = 0, vbScore = 0, vbAnswered = false;
+  // ---------- 14. זיהוי בניין ----------
+  const vbSrc = $('vb-source'), vbMode = $('vb-person-mode'), vbCount = $('vb-count'), vbTransChk = $('vb-show-trans');
+  const vbCard = $('vb-card'), vbFb = $('vb-feedback'), vbNext = $('vb-next-btn');
+  let vbQueue = [], vbIdx = 0, vbScore = 0, vbDone = false;
 
-  function startVerbBinyanGame() {
+  function startVerbBinyan() {
     hideHintCard();
-    const pool = getFilteredVerbs(vbSourceEl.value);
-    const count = Number(vbCountEl.value);
-    const allItems = [];
-    if (vbPersonModeEl.value === 'huwa') {
-      const huwaIdx = PRONOUNS.findIndex(p => p.key === 'huwa');
-      shuffle(pool).forEach(verb => allItems.push({ verb, pron: PRONOUNS[huwaIdx], pIdx: huwaIdx }));
+    const pool = getFilteredVerbs(vbSrc.value), cnt = Number(vbCount.value), items = [];
+    if (vbMode.value === 'huwa') {
+      const hi = PRONOUNS.findIndex(p => p.key === 'huwa');
+      shuffle(pool).forEach(verb => items.push({ verb, pron: PRONOUNS[hi], pIdx: hi }));
     } else {
-      for (let r = 0; r < 3; r++) {
-        shuffle(pool).forEach(verb => {
-          const pIdx = Math.floor(Math.random() * PRONOUNS.length);
-          allItems.push({ verb, pron: PRONOUNS[pIdx], pIdx });
-        });
-      }
+      for (let r = 0; r < 3; r++) shuffle(pool).forEach(verb => {
+        const pi = Math.floor(Math.random() * PRONOUNS.length);
+        items.push({ verb, pron: PRONOUNS[pi], pIdx: pi });
+      });
     }
-    vbQueue = allItems.slice(0, Math.min(count, allItems.length));
-    vbCurrent = 0;
-    vbScore = 0;
-    vbAnswered = false;
-    vbScoreEl.textContent = '0';
-    vbDoneBanner.classList.remove('show');
-    vbCardEl.style.display = 'block';
-    if (!vbQueue.length) {
-      vbPromptEl.textContent = 'אין פעלים בסינון הזה';
-      vbOptionsEl.innerHTML = '';
-      return;
-    }
-    renderVerbBinyanQuestion();
+    vbQueue = items.slice(0, Math.min(cnt, items.length)); vbIdx = 0; vbScore = 0; vbDone = false;
+    $('vb-score').textContent = '0'; $('vb-done-banner').classList.remove('show'); vbCard.style.display = 'block';
+    if (!vbQueue.length) { $('vb-idx').textContent = '0'; $('vb-total').textContent = '0'; $('vb-prompt').textContent = 'אין פעלים בסינון הזה'; $('vb-options').innerHTML = ''; resetFeedback(vbFb, vbNext); return; }
+    renderVerbBinyan();
   }
 
-  function renderVerbBinyanQuestion() {
-    const { verb, pron, pIdx } = vbQueue[vbCurrent];
-    const targetB = BINYAN_BY_NUM[verb.b];
-    vbAnswered = false;
-    vbIdxEl.textContent = String(vbCurrent + 1);
-    vbTotalEl.textContent = String(vbQueue.length);
-    vbProgressEl.style.width = ((vbCurrent / vbQueue.length) * 100) + '%';
-    vbBadgePron.textContent = `גוף: ${pron.he}`;
-    vbBadgeSrc.textContent = VERB_SRC_LABELS[verb.src];
-    vbPromptEl.innerHTML = conjHtml(verb.stem, pron.key);
-    vbTransEl.textContent = vbShowTrans.checked
-      ? `תרגום: ${verb.he[pIdx]}`
-      : 'זהו את הבניין (שימו לב לאותיות המוספות ולניקוד)';
-    vbFeedbackEl.className = 'feedback-box';
-    vbFeedbackEl.innerHTML = '';
-    vbNextBtn.style.display = 'none';
+  function renderVerbBinyan() {
+    const { verb, pron, pIdx } = vbQueue[vbIdx], tb = BINYAN_BY_NUM[verb.b]; vbDone = false;
+    $('vb-idx').textContent = String(vbIdx + 1); $('vb-total').textContent = String(vbQueue.length);
+    $('vb-progress').style.width = ((vbIdx / vbQueue.length) * 100) + '%';
+    $('vb-badge-pron').textContent = `גוף: ${pron.he}`; $('vb-badge-src').textContent = VERB_SRC_LABELS[verb.src];
+    $('vb-prompt').innerHTML = conjHtml(verb.stem, pron.key);
+    $('vb-translation').textContent = vbTransChk.checked ? `תרגום: ${verb.he[pIdx]}` : 'זהו את הבניין (שימו לב לאותיות המוספות ולניקוד)';
+    resetFeedback(vbFb, vbNext);
 
-    const chosen = [verb.b];
-    shuffle(targetB.confusers).forEach(n => { if (chosen.length < 4 && !chosen.includes(n)) chosen.push(n); });
-    shuffle(ACTIVE_BINYAN_NUMS).forEach(n => { if (chosen.length < 4 && !chosen.includes(n)) chosen.push(n); });
+    const nums = [verb.b];
+    shuffle(tb.confusers).forEach(n => { if (nums.length < 4 && !nums.includes(n)) nums.push(n); });
+    shuffle(ACTIVE_BINYAN_NUMS).forEach(n => { if (nums.length < 4 && !nums.includes(n)) nums.push(n); });
 
-    vbOptionsEl.innerHTML = '';
-    shuffle(chosen.map(n => ({ binyan: BINYAN_BY_NUM[n], isCorrect: n === verb.b }))).forEach(opt => {
+    const optsBox = $('vb-options'); optsBox.innerHTML = '';
+    shuffle(nums.map(n => ({ b: BINYAN_BY_NUM[n], ok: n === verb.b }))).forEach(opt => {
       const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'opt-btn ar-opt';
-      btn.textContent = opt.binyan.name;
-      btn.dataset.correct = opt.isCorrect ? '1' : '0';
+      btn.type = 'button'; btn.className = 'opt-btn ar-opt'; btn.textContent = opt.b.name;
+      btn.dataset.ok = opt.ok ? '1' : '0';
       btn.addEventListener('click', () => {
-        if (vbAnswered) return;
-        vbAnswered = true;
-        vbOptionsEl.querySelectorAll('.opt-btn').forEach(b => {
-          b.disabled = true;
-          if (b.dataset.correct === '1') b.classList.add('correct');
-        });
-        const details = `<strong class="arabic">${targetB.name}</strong> (בניין ${targetB.num}) · צורת בסיס: <span class="arabic">${verb.stem + FATHA}</span> (${verb.he[pIdx]})<br>סימן היכר: ${targetB.mark}`;
-        if (opt.isCorrect) {
-          vbScore += 1;
-          vbScoreEl.textContent = String(vbScore);
-          vbFeedbackEl.className = 'feedback-box show ok';
-          vbFeedbackEl.innerHTML = `<strong>מדויק! ✓</strong> ${details}`;
-        } else {
-          btn.classList.add('wrong');
-          vbFeedbackEl.className = 'feedback-box show err';
-          vbFeedbackEl.innerHTML = '<strong>לא מדויק.</strong>';
-          showHintCard('💡 הבניין הנכון', `בחרתם <span class="arabic">${opt.binyan.name}</span>, אך התשובה הנכונה היא ${details}`);
-        }
-        vbNextBtn.textContent = vbCurrent + 1 < vbQueue.length ? 'לשאלה הבאה ←' : 'לסיכום הסבב ←';
-        vbNextBtn.style.display = 'inline-flex';
+        if (vbDone) return; vbDone = true;
+        optsBox.querySelectorAll('.opt-btn').forEach(b => { b.disabled = true; if (b.dataset.ok === '1') b.classList.add('correct'); });
+        const det = `<strong class="arabic">${tb.name}</strong> (בניין ${tb.num}) · בסיס: <span class="arabic">${verb.stem + FATHA}</span> (${verb.he[pIdx]})<br>סימן היכר: ${tb.mark}`;
+        if (opt.ok) { vbScore += 1; $('vb-score').textContent = String(vbScore); vbFb.className = 'feedback-box show ok'; vbFb.innerHTML = `<strong>מדויק! ✓</strong> ${det}`; }
+        else { btn.classList.add('wrong'); vbFb.className = 'feedback-box show err'; vbFb.innerHTML = '<strong>לא מדויק.</strong>'; showHintCard('💡 הבניין הנכון', `בחרתם <span class="arabic">${opt.b.name}</span>, אך התשובה הנכונה היא ${det}`); }
+        vbNext.textContent = vbIdx + 1 < vbQueue.length ? 'לשאלה הבאה ←' : 'לסיכום הסבב ←';
+        vbNext.style.display = 'inline-flex';
       });
-      vbOptionsEl.appendChild(btn);
+      optsBox.appendChild(btn);
     });
   }
 
-  vbNextBtn.addEventListener('click', () => {
+  vbNext.addEventListener('click', () => {
     hideHintCard();
-    if (vbCurrent + 1 < vbQueue.length) {
-      vbCurrent += 1;
-      renderVerbBinyanQuestion();
-    } else {
-      vbProgressEl.style.width = '100%';
-      vbCardEl.style.display = 'none';
-      vbDoneText.textContent = `זיהיתם נכון ${vbScore} מתוך ${vbQueue.length} בניינים.`;
-      vbDoneBanner.classList.add('show');
-    }
+    if (vbIdx + 1 < vbQueue.length) { vbIdx += 1; renderVerbBinyan(); }
+    else finishRound($('vb-progress'), vbCard, $('vb-done-banner'), $('vb-done-text'), `זיהיתם נכון ${vbScore} מתוך ${vbQueue.length} בניינים.`);
   });
-  vbShowTrans.addEventListener('change', () => {
-    const cur = vbQueue[vbCurrent];
-    if (cur) {
-      vbTransEl.textContent = vbShowTrans.checked
-        ? `תרגום: ${cur.verb.he[cur.pIdx]}`
-        : 'זהו את הבניין (שימו לב לאותיות המוספות ולניקוד)';
-    }
+  vbTransChk.addEventListener('change', () => {
+    const c = vbQueue[vbIdx];
+    if (c) $('vb-translation').textContent = vbTransChk.checked ? `תרגום: ${c.verb.he[c.pIdx]}` : 'זהו את הבניין (שימו לב לאותיות המוספות ולניקוד)';
   });
-  vbSourceEl.addEventListener('change', startVerbBinyanGame);
-  vbPersonModeEl.addEventListener('change', startVerbBinyanGame);
-  vbCountEl.addEventListener('change', startVerbBinyanGame);
-  $('vb-restart-btn').addEventListener('click', startVerbBinyanGame);
-  $('vb-done-restart').addEventListener('click', startVerbBinyanGame);
+  vbSrc.addEventListener('change', startVerbBinyan); vbMode.addEventListener('change', startVerbBinyan); vbCount.addEventListener('change', startVerbBinyan);
+  on('vb-restart-btn', 'click', startVerbBinyan); on('vb-done-restart', 'click', startVerbBinyan);
 
-  // ---------- 13. דף הסבר הטיות הפועל ורשימת הבניינים ----------
-  const guideVerbSelect = $('guide-verb-select');
-  const guideVerbCol = $('guide-verb-col');
-  const guideVerbMeta = $('guide-verb-meta');
-  const guideTableBody = $('guide-table-body');
-
-  function initVerbGuide() {
-    guideVerbSelect.innerHTML = VERBS.map((v, i) =>
-      `<option value="${i}">${v.stem + FATHA} – ${v.baseHe} (${BINYAN_BY_NUM[v.b].name})</option>`
+  // ---------- 15. דף הסבר הטיות הפועל ורשימת הבניינים ----------
+  const vgSel = $('guide-verb-select');
+  function renderVerbGuide() {
+    const v = VERBS[Number(vgSel.value) || 0], b = BINYAN_BY_NUM[v.b];
+    $('guide-verb-col').innerHTML = `<span class="arabic" style="font-size:1.3rem;">${v.stem + FATHA}</span>`;
+    $('guide-verb-meta').innerHTML = `בניין <span class="arabic">${b.name}</span> (${b.num}) · ${VERB_SRC_LABELS[v.src]}`;
+    $('guide-table-body').innerHTML = PRONOUNS.map((p, i) =>
+      `<tr><td class="ar-cell">${p.ar}</td><td style="font-weight:700;">${p.he}</td>` +
+      `<td class="suf-cell">${p.sufDisplay}</td><td class="ar-cell">${conjHtml(v.stem, p.key)}</td>` +
+      `<td style="color:var(--text-muted);font-weight:600;">${v.he[i]}</td></tr>`
     ).join('');
-    renderVerbGuideTable();
   }
-
-  function renderVerbGuideTable() {
-    const verb = VERBS[Number(guideVerbSelect.value) || 0];
-    const binyan = BINYAN_BY_NUM[verb.b];
-    guideVerbCol.innerHTML = `<span class="arabic" style="font-size:1.3rem;">${verb.stem + FATHA}</span>`;
-    guideVerbMeta.innerHTML = `בניין <span class="arabic">${binyan.name}</span> (${binyan.num}) · ${VERB_SRC_LABELS[verb.src]}`;
-    guideTableBody.innerHTML = PRONOUNS.map((p, i) => `
-      <tr>
-        <td class="ar-cell">${p.ar}</td>
-        <td style="font-weight:700;">${p.he}</td>
-        <td class="suf-cell">${p.sufDisplay}</td>
-        <td class="ar-cell">${conjHtml(verb.stem, p.key)}</td>
-        <td style="color:var(--text-muted); font-weight:600;">${verb.he[i]}</td>
-      </tr>
-    `).join('');
+  function initVerbGuide() {
+    vgSel.innerHTML = VERBS.map((v, i) => `<option value="${i}">${v.stem + FATHA} – ${v.baseHe} (${BINYAN_BY_NUM[v.b].name})</option>`).join('');
+    renderVerbGuide();
   }
-  guideVerbSelect.addEventListener('change', renderVerbGuideTable);
+  vgSel.addEventListener('change', renderVerbGuide);
 
-  const binyanSearchEl = $('binyan-search');
-  const binyanFilterEl = $('binyan-filter');
-  const binyanCardsGrid = $('binyan-cards-grid');
-  const binyanCountChip = $('binyan-count-chip');
-  const verbBankList = $('verb-bank-list');
-  const verbBankCount = $('verb-bank-count');
-
-  function renderBinyanimPage() {
-    const q = binyanSearchEl.value.trim();
-    const qLower = q.toLowerCase();
-    const qNorm = stripDiacritics(q);
-    const courseOnly = binyanFilterEl.value === 'course';
-
+  const bSearch = $('binyan-search'), bFilter = $('binyan-filter');
+  function renderBinyanim() {
+    const q = bSearch.value.trim(), ql = q.toLowerCase(), qn = stripDiacritics(q), courseOnly = bFilter.value === 'course';
     const fb = BINYANIM.filter(b =>
-      !q ||
-      stripDiacritics(b.name).includes(qNorm) ||
-      (b.exampleStem && stripDiacritics(b.exampleStem).includes(qNorm)) ||
-      b.exampleHe.toLowerCase().includes(qLower) ||
-      b.meaning.toLowerCase().includes(qLower) ||
-      stripDiacritics(b.meaning).includes(qNorm) ||
-      b.mark.toLowerCase().includes(qLower) ||
-      stripDiacritics(b.mark).includes(qNorm) ||
-      String(b.num) === q
+      !q || stripDiacritics(b.name).includes(qn) || (b.exampleStem && stripDiacritics(b.exampleStem).includes(qn)) ||
+      b.exampleHe.toLowerCase().includes(ql) || b.meaning.toLowerCase().includes(ql) || stripDiacritics(b.meaning).includes(qn) ||
+      b.mark.toLowerCase().includes(ql) || stripDiacritics(b.mark).includes(qn) || String(b.num) === q
     );
-
-    binyanCountChip.textContent = `${fb.length} בניינים`;
-    binyanCardsGrid.innerHTML = fb.length ? '' : '<div class="empty-msg" style="grid-column:1/-1;">לא נמצאו בניינים תואמים לחיפוש.</div>';
-
+    $('binyan-count-chip').textContent = `${fb.length} בניינים`;
+    const grid = $('binyan-cards-grid');
+    grid.innerHTML = fb.length ? '' : '<div class="empty-msg" style="grid-column:1/-1;">לא נמצאו בניינים תואמים לחיפוש.</div>';
     fb.forEach(b => {
       const card = document.createElement('article');
       card.className = 'binyan-card' + (b.rare ? ' rare' : '');
@@ -1407,41 +875,43 @@
         ? `<div class="binyan-example"><span class="ar-ex">${b.exampleStem + FATHA}</span><span style="font-weight:700;color:#1e3a5f;">${b.exampleHe}</span></div>`
         : `<div class="binyan-example"><span style="font-weight:700;color:var(--text-muted);">${b.exampleHe}</span></div>`;
       const det = b.exampleStem
-        ? `<details class="binyan-details"><summary>▾ הצג נטיית כל 10 הגופים (${b.exampleStem + FATHA})</summary><div class="mini-conj-grid">${PRONOUNS.map(p => `<div class="mini-conj-item"><span>${p.he}</span><span class="ar-mini">${conjHtml(b.exampleStem, p.key)}</span></div>`).join('')}</div></details>`
+        ? `<details class="binyan-details"><summary>▾ הצג נטיית כל 10 הגופים (${b.exampleStem + FATHA})</summary><div class="mini-conj-grid">` +
+          PRONOUNS.map(p => `<div class="mini-conj-item"><span>${p.he}</span><span class="ar-mini">${conjHtml(b.exampleStem, p.key)}</span></div>`).join('') +
+          '</div></details>'
         : '';
       card.innerHTML = `<div class="binyan-head"><span class="binyan-name">${b.name}</span><span class="binyan-num">בניין ${b.num}${b.rare ? ' · נדיר' : ''}</span></div>${ex}<div class="binyan-desc">${b.meaning}</div><div class="binyan-mark">סימן היכר: ${b.mark}</div>${det}`;
-      binyanCardsGrid.appendChild(card);
+      grid.appendChild(card);
     });
 
     const fv = VERBS.filter(v =>
       (!courseOnly || v.src !== 'extra') &&
-      (!q || stripDiacritics(v.stem).includes(qNorm) || stripDiacritics(BINYAN_BY_NUM[v.b].name).includes(qNorm) || v.baseHe.toLowerCase().includes(qLower) || VERB_SRC_LABELS[v.src].includes(q))
+      (!q || stripDiacritics(v.stem).includes(qn) || stripDiacritics(BINYAN_BY_NUM[v.b].name).includes(qn) ||
+        v.baseHe.toLowerCase().includes(ql) || VERB_SRC_LABELS[v.src].includes(q))
     );
-
-    verbBankCount.textContent = `${fv.length} פעלים`;
-    verbBankList.innerHTML = fv.length ? '' : '<div class="empty-msg">לא נמצאו פעלים תואמים לחיפוש.</div>';
+    $('verb-bank-count').textContent = `${fv.length} פעלים`;
+    const list = $('verb-bank-list');
+    list.innerHTML = fv.length ? '' : '<div class="empty-msg">לא נמצאו פעלים תואמים לחיפוש.</div>';
     fv.forEach(v => {
-      const row = document.createElement('div');
-      row.className = 'verb-list-item';
+      const row = document.createElement('div'); row.className = 'verb-list-item';
       row.innerHTML = `<div class="glossary-ar">${v.stem + FATHA}</div><div class="glossary-he">${v.baseHe}</div><span class="binyan-pill">${BINYAN_BY_NUM[v.b].name}</span><span class="glossary-unit">${VERB_SRC_LABELS[v.src]}</span>`;
-      verbBankList.appendChild(row);
+      list.appendChild(row);
     });
   }
-  binyanSearchEl.addEventListener('input', renderBinyanimPage);
-  binyanFilterEl.addEventListener('change', renderBinyanimPage);
+  bSearch.addEventListener('input', renderBinyanim);
+  bFilter.addEventListener('change', renderBinyanim);
 
   // ---------- INIT ----------
-  startMemoryGame();
-  startQuiz();
-  renderGlossary();
-  startAlGame();
-  initAlGuide();
-  startPossGame();
-  initPossGuide();
-  startSentTransGame();
-  startSentMorphGame();
-  startVerbConjGame();
-  startVerbBinyanGame();
-  initVerbGuide();
-  renderBinyanimPage();
+  runSafe('משחק זיכרון', startMemory);
+  runSafe('תרגול מהיר', startQuiz);
+  runSafe('רשימת מילים', renderGlossary);
+  runSafe('أَل הידיעה', startAl);
+  runSafe('הסבר יידוע', initAlGuide);
+  runSafe('כינויי שייכות', startPoss);
+  runSafe('הסבר שייכות', initPossGuide);
+  runSafe('תרגום משפטים', startSentTrans);
+  runSafe('שינוי מין וגוף', startSentMorph);
+  runSafe('הטיה בעבר', startVerbConj);
+  runSafe('זיהוי בניין', startVerbBinyan);
+  runSafe('הסבר הטיות', initVerbGuide);
+  runSafe('הבניינים', renderBinyanim);
 })();
